@@ -1056,7 +1056,7 @@ function issueCert(st, result, cfg) {
 /* =====================================================================
    7. INFRAESTRUCTURA DE INTERFAZ: modales, avisos, formularios, tablas
    ===================================================================== */
-const U = { orgDetail: null, orgTab: 'datos', lotSel: null, f: {}, buy: { exam: 'x1', qty: 1 }, pay: null, authTab: 'login', regType: 'ind', login: { email: 'admin@levexa.demo', pass: 'Demo1234' }, lastPurchase: null, ex: { stage: 'entry' }, entry: { code: '', doc: '' }, ver: '', verRes: null };
+const U = { demoLvl: '', orgDetail: null, orgTab: 'datos', lotSel: null, f: {}, buy: { exam: 'x1', qty: 1 }, pay: null, authTab: 'login', regType: 'ind', login: { email: 'admin@levexa.demo', pass: 'Demo1234' }, lastPurchase: null, ex: { stage: 'entry' }, entry: { code: '', doc: '' }, ver: '', verRes: null };
 
 function toast(msg, type = '') {
   const t = document.createElement('div');
@@ -2096,11 +2096,11 @@ function vEntry() {
 }
 function vInstr() {
   const { lic, cand, resume } = U.ex, c = resume ? cfgRuntime(S, byId(S.exam_configs, resume.exam_config_id)) : activeCfg(lic.exam_id), sc = c.skillCfg;
-  return head(resume ? 'Reanudar examen' : 'Instrucciones del examen', `Hola, ${cand.name}.`) +
+  return demoBar() + head(resume ? 'Reanudar examen' : 'Instrucciones del examen', `Hola, ${cand.name}.`) +
     `<section class="panel" style="max-width:700px"><ul><li>Es un examen <b>adaptativo</b> por partes: en Use of English, Reading y Listening la dificultad de cada pregunta se ajusta a tu nivel según tus respuestas anteriores.</li>
       ${CAT_SKILLS.map(k => `<li><b>${SKILLS[k]}</b>: entre ${sc[k].min_items} y ${sc[k].max_items} preguntas, hasta ${sc[k].max_minutes} minutos.</li>`).join('')}
       <li><b>Writing</b>: una tarea escrita de hasta ${c.writing_minutes} minutos que califica un docente.</li>
-      <li>Cada parte tiene su propio reloj. Puedes omitir una pregunta, pero no volver a una anterior ni pausar.</li></ul>
+      <li>Cada parte tiene su propio reloj. Puedes omitir una pregunta y volver a las anteriores de la parte en curso para cambiar tu respuesta (las siguientes se recalculan). Al terminar una parte no puedes volver a ella.</li></ul>
       ${resume ? `<div class="notice warn"><b>Examen interrumpido:</b> tus respuestas anteriores están guardadas y continuarás desde la parte en curso. El reloj de esa parte se reinicia.</div>`
         : `<div class="notice warn"><b>Atención:</b> al iniciar se consume tu licencia <span class="mono">${lic.code}</span>. Solo permite un examen. Si se interrumpe (conexión, energía), podrás reanudarlo con el mismo código.</div>`}
       <form data-form="start" novalidate><div class="field"><label><input type="checkbox" name="ok" value="1" checked> ${resume ? 'Entiendo que continúo el examen en curso.' : 'Entiendo que iniciar consume mi licencia.'}</label><small class="err" id="e-ok" role="alert"></small></div>
@@ -2109,18 +2109,70 @@ function vInstr() {
 const fmtClock = s => { s = Math.max(0, Math.ceil(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 const skillLeft = ex => skillCfgOf(ex.E.cfg, ex.k).max_minutes * 60 - (Date.now() - ex.E.sess[ex.k].startedMs) / 1000;
 const writingLeft = ex => ex.E.cfg.writing_minutes * 60 - (Date.now() - ex.wStart) / 1000;
+// Barra de demostración: completa el examen sin responder una por una (nivel simulado a elección)
+const demoBar = () => `<div class="notice info no-print" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><b>Modo demo</b><span class="muted" style="flex:1;min-width:160px">Responde por ti las preguntas que faltan.</span>
+  <select id="b-demoLvl" data-bind="demoLvl" aria-label="Nivel simulado" style="width:auto"><option value=""${U.demoLvl === '' ? ' selected' : ''}>Nivel al azar</option>${LEVELS.map((l, i) => `<option value="${i}"${String(U.demoLvl) === String(i) ? ' selected' : ''}>Simular ${l}</option>`).join('')}</select>
+  <button type="button" class="btn btn-lime btn-sm" data-act="exAuto">Responder automáticamente</button></div>`;
 function vRun() {
   const ex = U.ex;
   if (ex.phase === 'writing') return vWriting();
-  const q = ex.q, k = ex.k, s = ex.E.sess[k], sc = skillCfgOf(ex.E.cfg, k), n = s.resp.length + 1, i = CAT_SKILLS.indexOf(k);
-  return `<div class="exam"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Parte ${i + 1} de 4 · ${esc(SKILLS[k])}</b><span class="muted">Pregunta ${n} · máximo ${sc.max_items}</span></div>
-    <div class="tbar" style="margin-bottom:16px" role="progressbar" aria-label="Progreso de la parte" aria-valuemin="0" aria-valuemax="${sc.max_items}" aria-valuenow="${n - 1}"><i style="width:${(n - 1) / sc.max_items * 100}%;background:var(--ok)"></i></div>
+  const k = ex.k, s = ex.E.sess[k], sc = skillCfgOf(ex.E.cfg, k), i = CAT_SKILLS.indexOf(k), rv = ex.review, rev = rv != null && s.resp[rv], r = rev ? s.resp[rv] : null;
+  const q = rev ? r.q : ex.q, n = rev ? rv + 1 : s.resp.length + 1;
+  let qh = questionHTML(q, true);
+  if (rev && r.optId) qh = qh.replace(`value="${esc(r.optId)}"`, `value="${esc(r.optId)}" checked`);
+  const back = s.resp.length && (!rev || rv > 0) ? `<button type="button" class="btn" data-act="exPrev">← Anterior</button>` : '';
+  return `<div class="exam">${demoBar()}<div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Parte ${i + 1} de 4 · ${esc(SKILLS[k])}</b><span class="muted">Pregunta ${n}${rev ? ' (revisión)' : ''} · máximo ${sc.max_items}</span></div>
+    <div class="tbar" style="margin-bottom:16px" role="progressbar" aria-label="Progreso de la parte" aria-valuemin="0" aria-valuemax="${sc.max_items}" aria-valuenow="${s.resp.length}"><i style="width:${s.resp.length / sc.max_items * 100}%;background:var(--ok)"></i></div>
     <section class="panel"><div class="row" style="justify-content:flex-end"><span class="muted">Tiempo de esta parte: <b id="tsec" role="timer" aria-live="off">${fmtClock(skillLeft(ex))}</b></span></div>
-    <form data-form="answer" novalidate>${questionHTML(q, true)}<div class="row" style="margin-top:14px"><button class="btn btn-primary" type="submit" id="ans-btn">Responder</button><button type="button" class="btn" data-act="exOmit">Omitir pregunta</button></div></form></section></div>`;
+    ${rev ? '<div class="notice warn">Estás revisando una pregunta anterior. Si cambias tu respuesta, las preguntas siguientes de esta parte se recalculan.</div>' : ''}
+    <form data-form="${rev ? 'review' : 'answer'}" novalidate>${qh}<div class="row" style="margin-top:14px">${back}<button class="btn btn-primary" type="submit" id="ans-btn">${rev ? 'Guardar y continuar' : 'Responder'}</button><button type="button" class="btn" data-act="exOmit">Omitir pregunta</button>${rev ? '<button type="button" class="btn btn-ghost" data-act="exLive">Ir a la pregunta actual</button>' : ''}</div></form></section></div>`;
+}
+// Revisión de respuestas dentro de la parte en curso
+function stepReview(d) { const ex = U.ex, s = ex.E.sess[ex.k], i = (ex.review == null ? s.resp.length : ex.review) + d; ex.review = i >= s.resp.length ? null : Math.max(0, i); render(); }
+function syncRows() {
+  const ex = U.ex, k = ex.k, sid = skId(k), att = ex.att;
+  S.attempt_questions = S.attempt_questions.filter(x => !(x.exam_attempt_id === att.id && x.skill_id === sid));
+  const base = S.attempt_questions.filter(x => x.exam_attempt_id === att.id).length;
+  ex.E.sess[k].resp.forEach((r, j) => S.attempt_questions.push(aqRow(S, att, k, r, base + j + 1, Date.now() - r.time * 1000)));
+  save();
+}
+// Cambia una respuesta anterior: se descartan las posteriores y el CAT recalcula θ y elige de nuevo
+function reviseAnswer(optId) {
+  const ex = U.ex, s = ex.E.sess[ex.k], i = ex.review, old = s.resp[i];
+  if ((old.optId || null) === (optId || null)) return stepReview(1);
+  const keep = s.resp.slice(0, i), cfg = ex.E.cfg;
+  s.resp = keep; s.used = new Set(keep.map(r => r.q.id));
+  if (keep.length) { const e = eap(keep, cfg); s.theta = e.theta; s.se = e.se; } else { s.theta = cfg.theta_initial; s.se = Infinity; }
+  respond(ex.E, ex.k, old.q, optId, old.time);
+  syncRows(); ex.review = null; toast('Respuesta actualizada: las preguntas siguientes se recalcularon.');
+  nextStep();
+}
+// Demo: completa lo que falta del examen con respuestas generadas por un θ simulado
+function autoExam() {
+  const ex = U.ex, E = ex.E; clearInterval(ex.tm);
+  const lv = U.demoLvl === '' || U.demoLvl == null ? null : +U.demoLvl, R = Math.random;
+  const mid = l => Math.max(-2.6, Math.min(2.6, (Math.max(THETA_RANGE[l][0], -3) + Math.min(THETA_RANGE[l][1], 3)) / 2));
+  const thTrue = lv == null ? R() * 5 - 2.5 : mid(lv);
+  let from = ex.phase === 'writing' ? CAT_SKILLS.length : CAT_SKILLS.indexOf(ex.stage === 'between' ? ex.nextK : ex.k);
+  for (let i = from; i < CAT_SKILLS.length; i++) {
+    const k = CAT_SKILLS[i], s = E.sess[k], thk = thTrue + (R() - 0.5) * 0.5; ex.k = k; ex.review = null;
+    ex.att.current_skill_id = skId(k);
+    let q = i === from && ex.stage === 'run' && ex.q && !s.used.has(ex.q.id) ? ex.q : null;
+    for (;;) {
+      const reason = skillDone(E, k); if (reason) { s.reason = reason; break; }
+      q = q || pickItem(E, k); if (!q) { s.reason = 'no_items'; break; }
+      const opts = qOpts(q), right = opts.find(o => o.is_correct), wrong = opts.filter(o => !o.is_correct), omit = R() < 0.02, ok = !omit && R() < p3pl(q, thk);
+      const r = respond(E, k, q, omit ? null : (ok ? right : wrong[Math.floor(R() * wrong.length)]).id, q.time_avg_sec * (0.4 + R() * 0.9));
+      S.attempt_questions.push(aqRow(S, ex.att, k, r, S.attempt_questions.filter(x => x.exam_attempt_id === ex.att.id).length + 1, Date.now())); q = null;
+    }
+  }
+  const typed = ex.phase === 'writing' ? ($('[name=text]')?.value || '').trim() : '';
+  ex.wq = ex.wq || pickWriting(E); ex.att.current_skill_id = skId('writing');
+  finishExam({ q: ex.wq, text: typed || WRITING_SAMPLE[levelOfTheta(thTrue)] });
 }
 function vWriting() {
   const ex = U.ex, q = ex.wq;
-  return `<div class="exam"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Parte 4 de 4 · Writing</b><span class="muted">Tarea del nivel estimado</span></div>
+  return `<div class="exam">${demoBar()}<div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Parte 4 de 4 · Writing</b><span class="muted">Tarea del nivel estimado</span></div>
     <section class="panel"><div class="row" style="justify-content:flex-end"><span class="muted">Tiempo de esta parte: <b id="tsec" role="timer" aria-live="off">${fmtClock(writingLeft(ex))}</b></span></div>
     <form data-form="writing" novalidate><fieldset style="border:0;padding:0;margin:0"><legend style="font:900 1.25rem 'Montserrat';margin-bottom:12px;padding:0">${esc(q.statement)}</legend>
       <textarea name="text" rows="10" aria-label="Tu respuesta" placeholder="Escribe aquí tu respuesta en inglés." oninput="document.getElementById('wc').textContent=this.value.trim().split(/\\s+/).filter(Boolean).length"></textarea></fieldset>
@@ -2128,7 +2180,7 @@ function vWriting() {
 }
 function vBetween() {
   const ex = U.ex, k = ex.nextK, sc = skillCfgOf(ex.E.cfg, k), done = CAT_SKILLS.indexOf(k);
-  return head('Parte completada', 'Tus respuestas quedaron guardadas.') +
+  return demoBar() + head('Parte completada', 'Tus respuestas quedaron guardadas.') +
     `<section class="panel" style="max-width:640px"><p>Sigue la parte <b>${done + 1} de 4: ${esc(SKILLS[k])}</b>, con entre ${sc.min_items} y ${sc.max_items} preguntas y hasta ${sc.max_minutes} minutos. El reloj arranca cuando continúes.</p><div class="row"><button class="btn btn-primary" data-act="exNext">Continuar con ${esc(SKILLS[k])}</button></div></section>`;
 }
 function vFinal() {
@@ -2177,7 +2229,7 @@ function resumeExam() {
   if (cur === 'writing') startWriting(); else beginSkill(cur);
 }
 function beginSkill(k) {
-  const ex = U.ex; ex.k = k; ex.phase = 'cat'; ex.stage = 'run';
+  const ex = U.ex; ex.k = k; ex.phase = 'cat'; ex.stage = 'run'; ex.review = null;
   ex.E.sess[k].startedMs = Date.now(); ex.att.current_skill_id = skId(k); save();
   nextStep();
 }
@@ -2203,7 +2255,7 @@ function answer(optId) {
   nextStep();
 }
 function endSkill() {
-  const ex = U.ex, i = CAT_SKILLS.indexOf(ex.k); clearInterval(ex.tm);
+  const ex = U.ex, i = CAT_SKILLS.indexOf(ex.k); clearInterval(ex.tm); ex.review = null;
   if (i < CAT_SKILLS.length - 1) { ex.nextK = CAT_SKILLS[i + 1]; ex.att.current_skill_id = skId(ex.nextK); ex.stage = 'between'; save(); render(); }
   else startWriting();
 }
@@ -2601,7 +2653,8 @@ const A = {
     U.entry = { code: ex.lic ? ex.lic.code : '', doc: ex.cand ? (ex.cand.docNum || '') : '' }; U.ex = { stage: 'entry' };
     toast('Saliste del examen. Puedes reanudarlo con el mismo código.', 'warn'); render();
   },
-  exOmit() { answer(null); }, exNext() { beginSkill(U.ex.nextK); }, wrGrade(d) { openWritingGrade(d.att); }, exDone() { U.ex = { stage: 'entry' }; U.entry = { code: '', doc: '' }; render(); },
+  exOmit() { if (U.ex.review != null) reviseAnswer(null); else answer(null); }, exPrev() { stepReview(-1); }, exLive() { U.ex.review = null; render(); },
+  exAuto() { if (U.ex.stage === 'instr') startExam(); autoExam(); }, exNext() { beginSkill(U.ex.nextK); }, wrGrade(d) { openWritingGrade(d.att); }, exDone() { U.ex = { stage: 'entry' }; U.entry = { code: '', doc: '' }; render(); },
   buyExam() { const c = candOf(S.auth.userId); U.entry = { code: U.lastPurchase.codes[0], doc: c ? c.docNum : '' }; U.lastPurchase = null; S.ui.view = 'examen'; U.ex = { stage: 'entry' }; commit(); },
   buyAgain() { U.lastPurchase = null; render(); },
   fillVer(d) { U.ver = d.code; U.verRes = null; render(); },
@@ -2652,6 +2705,7 @@ document.addEventListener('submit', e => {
   else if (kind === 'reg') submitReg(f);
   else if (kind === 'writing') submitWriting();
   else if (kind === 'start') { if (!f.ok.checked) { $('#e-ok').textContent = 'Debes confirmar para iniciar.'; f.ok.focus(); } else startExam(); }
+  else if (kind === 'review') { const r = f.querySelector('[name=ans]:checked'); reviseAnswer(r ? r.value : (U.ex.E.sess[U.ex.k].resp[U.ex.review].optId || null)); }
   else if (kind === 'answer') { const r = f.querySelector('[name=ans]:checked'); if (!r) { toast('Selecciona una opción antes de responder.', 'warn'); return; } answer(r.value); }
   else if (kind === 'verify') { const code = new FormData(f).get('code').trim().toUpperCase(); U.ver = code; if (!code) { $('#e-code').textContent = 'Ingresa el código.'; return; } U.verRes = { c: S.certificates.find(c => c.verification_code === code) }; render(); }
 });
