@@ -285,6 +285,7 @@ pre{background:var(--deep);color:#e4d6f2;border-radius:14px;padding:10px 12px;ov
   }
   const envelope = p => ({ p, s: S.badSig ? (sign(p)[0] === '0' ? '1' : '0') + sign(p).slice(1) : sign(p) });
   const toLevexa = p => S.url.replace(/#.*$/, '') + '#abblo=' + b64(envelope(p));
+  const certLink = lv => lv && lv.cert === 'issued' && lv.cert_code ? S.url.replace(/#.*$/, '') + '#cert=' + encodeURIComponent(lv.cert_code) : '';
   const known = a => { const lv = S.levels[a.id]; return lv ? lv.level : a.sinu; };
   const cardsFor = env => { const cap = LVI[ENVS[env].cap]; return COURSES.flatMap(([n, c]) => LVI[c] <= cap ? [[n, c, 1], [n, c, 2]] : []).map(([n, c, k], i) => ({ name: `${n} ${c}.${k}`, cefr: c, idx: LVI[c], i })); };
   const unlocked = (a, c) => { const l = known(a); return !!l && c.idx <= Math.max(1, LVI[l]); };
@@ -325,7 +326,7 @@ pre{background:var(--deep);color:#e4d6f2;border-radius:14px;padding:10px 12px;ov
     return `<section class="lvx done"><div><div class="brand"><span class="logo-l" aria-hidden="true">L</span>Levexa</div><span class="tag">Resultado de tu examen</span><h2>Levexa te ubicó en <em>${esc(lv.level)}</em></h2>
       <div class="pillrow"><span class="pill">${ic('target')} Puntaje ${lv.score == null ? '—' : lv.score + '/100'}</span>${lv.capped ? `<span class="pill">${ic('lock')} Tu nivel real es ${esc(lv.real)}; ${esc(e.label)} llega hasta ${e.cap}</span>` : ''}<span class="pill">${ic('cert')} Certificado: ${lv.cert === 'issued' ? 'emitido por Levexa' : lv.cert === 'pending_course_payment' ? 'se emite al pagar el curso' : 'no aplica'}</span></div>
       <p>${ext && !S.paid[a.id] ? 'Elige un curso de tu nivel. Para empezar debes pagarlo; con el pago Levexa emite tu certificado.' : 'Tus cursos hasta tu nivel están desbloqueados. ¡Elige uno para empezar!'}</p>
-      <div class="row2"><button class="btn lime" data-act="go">Repetir con Levexa</button>${ext && S.paid[a.id] && lv.cert !== 'issued' ? '<button class="btn lime" data-act="paid">Reclamar certificado</button>' : ''}</div></div>
+      <div class="row2">${certLink(lv) ? `<a class="btn lime" href="${esc(certLink(lv))}" target="_blank" rel="noopener" data-act="certlog">${ic('cert')} Ver certificado ${esc(lv.cert_number || '')}</a>` : ''}<button class="btn lime" data-act="go">Repetir con Levexa</button>${ext && S.paid[a.id] && lv.cert !== 'issued' ? '<button class="btn lime" data-act="paid">Reclamar certificado</button>' : ''}</div></div>
       <div class="side"><div class="lvl-big">${esc(lv.level)}</div><div class="pill">${ic('unlock')} Cursos desbloqueados</div></div></section>`;
   }
   function vLevels(a) {
@@ -346,7 +347,7 @@ pre{background:var(--deep);color:#e4d6f2;border-radius:14px;padding:10px 12px;ov
     return `<div class="app"><nav class="rail" aria-label="Navegación"><span class="chat">${ic('chat')}</span><div class="avatar" aria-hidden="true">${esc(a.name[0] + a.last_name[0])}</div><div class="nm">${esc(a.name)}</div><div class="dot" aria-hidden="true"></div><div style="height:14px"></div>${rail}<button class="rb" data-tip="Perfil" data-act="soon" aria-label="Perfil">${ic('user')}</button><div class="sp"></div><button class="rb" data-tip="Cerrar sesión" data-act="out" aria-label="Cerrar sesión">${ic('power')}</button></nav>
       <div class="main"><div class="tb"><span>${ic('help')}</span><span>${ic('bell')}</span><div class="avatar" aria-hidden="true">${esc(a.name[0] + a.last_name[0])}</div></div><div class="cont">
       <section class="hi"><h2>¡Hola, ${esc(a.name)}!</h2><p>Tu ruta de aprendizaje empieza aquí</p><small>Esta ruta muestra el camino completo que sigues desde Elementary hasta ${a.env === 'ies' || a.env === 'colegios' ? 'Intermediate' : 'Advanced'}.</small></section>
-      <div class="lxcard"><div><small style="color:#e4d6f2">Tu nivel Levexa</small><br><b class="lv">${esc(l || '—')}</b></div><div style="flex:1;min-width:220px;color:#e4d6f2">${lv ? (lv.cert === 'issued' ? 'Tu certificado fue emitido por Levexa.' : lv.cert === 'pending_course_payment' ? 'Tu certificado se emite cuando pagas el curso.' : 'Resultado registrado por Levexa.') : 'Nivel asignado por tu institución.'}</div><button class="btn lime" data-act="rail" data-v="levels">Ver mis cursos</button></div>
+      <div class="lxcard"><div><small style="color:#e4d6f2">Tu nivel Levexa</small><br><b class="lv">${esc(l || '—')}</b></div><div style="flex:1;min-width:220px;color:#e4d6f2">${lv ? (lv.cert === 'issued' ? 'Tu certificado fue emitido por Levexa.' : lv.cert === 'pending_course_payment' ? 'Tu certificado se emite cuando pagas el curso.' : 'Resultado registrado por Levexa.') : 'Nivel asignado por tu institución.'}</div>${certLink(lv) ? `<a class="btn lime" href="${esc(certLink(lv))}" target="_blank" rel="noopener" data-act="certlog">${ic('cert')} Ver certificado</a>` : ''}<button class="btn lime" data-act="rail" data-v="levels">Ver mis cursos</button></div>
       <h3 class="sec">Estás en el nivel ${esc(c)}</h3><div class="pills">${cols.map((col, i) => `<button class="lp${i === 0 ? ' on' : ''}" style="--c:${col}" data-act="soon" ${i ? 'aria-disabled="true"' : ''}><i><svg class="i" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true">${shapes[i]}</svg></i><span>Nivel ${i + 1}<small>0%</small></span></button>`).join('')}</div>
       <h3 class="sec">Retoma donde te quedaste</h3><div class="card cont-card"><div class="unit">UNIDAD 1</div><div><small>${esc(c)}</small><div style="font-size:1.15rem;font-weight:500">LECCIÓN A: Preséntate en inglés</div><div class="bar" role="progressbar" aria-valuenow="6" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso"><i></i></div></div><button class="btn pri sm" data-act="soon">Continuar</button></div>
       <div class="two"><div class="card"><h3>${ic('note')} Mis notas</h3><div class="ev" style="display:grid"><b>Título de prueba</b><small>Notas de ejemplo</small></div></div><div class="card"><h3>${ic('cal')} Calendario · ${now.toLocaleDateString('es-CO', { month: 'long', year: 'numeric' })}</h3><div class="cal">${cal}</div></div></div></div></div></div>`;
@@ -400,6 +401,7 @@ pre{background:var(--deep);color:#e4d6f2;border-radius:14px;padding:10px 12px;ov
     log('in', `Sesión iniciada: ${a.name} ${a.last_name} (${ENVS[a.env].label}, ${via === 'ldap' ? 'LDAP' : via === 'local' ? 'credencial local' : 'cuenta ABBLO'})`); save(); render();
   }
   const A = {
+    certlog() { log('out', '→ Levexa: consulta del certificado emitido'); },
     drawer() { UI.drawer = !UI.drawer; render(); },
     pw() { UI.pw = !UI.pw; const v = $('#f-email').value, p = $('#f-pass').value; render(); $('#f-email').value = v; $('#f-pass').value = p; },
     forgot() { toast('Te enviaríamos un enlace para restablecer la contraseña (simulado).'); },
@@ -453,7 +455,7 @@ pre{background:var(--deep);color:#e4d6f2;border-radius:14px;padding:10px 12px;ov
     const a = acc(p.sub); if (a && !S.user) { S.user = { id: a.id, via: 'abblo' }; S.env = a.env; }
     S.view = 'levels';
     if (p.typ === 'exam_result') {
-      S.levels[p.sub] = { level: p.level, real: p.level_real, capped: !!p.capped, score: p.score, cert: p.certificate, at: p.iat };
+      S.levels[p.sub] = { level: p.level, real: p.level_real, capped: !!p.capped, score: p.score, cert: p.certificate, cert_number: p.cert_number || null, cert_code: p.cert_code || null, at: p.iat };
       log('in', `← Levexa: resultado de ${a ? a.name : p.sub}: ${p.level}${p.capped ? ` (real ${p.level_real})` : ''}, certificado ${p.certificate}`);
       flash = { kind: 'ok', title: `Levexa registró tu nivel: ${p.level}`, text: p.certificate === 'issued' ? 'Tu certificado ya fue emitido por Levexa. ¡Tus cursos están desbloqueados!' : p.certificate === 'pending_course_payment' ? 'Tus cursos están desbloqueados. Tu certificado se emitirá cuando pagues el curso.' : 'Tus cursos están desbloqueados.' };
     } else if (p.typ === 'session_error') {

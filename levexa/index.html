@@ -2384,6 +2384,13 @@ function abApplyPaid(p) {
   return { user, certs };
 }
 function abBoot() {
+  const mc = /^#cert=([w-]+)/.exec(location.hash);
+  if (mc) {   // enlace público desde ABBLO al certificado emitido
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* sin historial */ }
+    const code = mc[1].toUpperCase(); S.auth = null; login({ role: 'pub', name: 'Visitante', guest: true });
+    S.ui.view = 'verificar'; U.ver = code; U.verRes = { c: S.certificates.find(c => c.verification_code === code) };
+    abEvent('in', 'cert_view', null, !!U.verRes.c, U.verRes.c ? '' : 'CERT_NOT_FOUND', 'Consulta del certificado ' + code); return;
+  }
   const m = /^#abblo=([\w-]+)/.exec(location.hash); if (!m) return;
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* sin historial */ }
   S.auth = null; U.pay = null; U.ex = { stage: 'entry' };
@@ -2419,7 +2426,7 @@ function abReturnUrl(kind) {
   let p;
   if (kind === 'result' && ex.v) {
     const capI = LEVELS.indexOf(AB_ENVS[a.env].cap), idx = Math.min(ex.v.levelIdx, capI);
-    p = Object.assign(base, { typ: 'exam_result', level: LEVELS[idx], level_real: ex.v.level, capped: ex.v.levelIdx > capI, score: ex.v.score, course: ex.v.course, certificate: ex.cert ? 'issued' : 'pending_course_payment' });
+    p = Object.assign(base, { typ: 'exam_result', level: LEVELS[idx], level_real: ex.v.level, capped: ex.v.levelIdx > capI, score: ex.v.score, course: ex.v.course, certificate: ex.cert ? 'issued' : 'pending_course_payment', cert_number: ex.cert ? ex.cert.number : null, cert_code: ex.cert ? ex.cert.verification_code : null });
   } else p = Object.assign(base, { typ: 'session_error', code: 'CANCELLED', title: 'Saliste del examen', message: 'Tu examen quedó guardado. Puedes volver a Levexa desde ABBLO cuando quieras y continuarlo.', hint: '' });
   return { p, url: (a.ret || 'abblo.html').replace(/#.*$/, '') + '#levexa=' + abB64({ p, s: abSign(p) }) };
 }
@@ -2429,7 +2436,7 @@ function abErrorUrl(err, p) {
 }
 function abPaidUrl(p) {
   const now = Date.now(), ev = U.ab.paid, c = ev && ev.certs[0];
-  const q = { v: 1, iss: 'levexa', aud: 'abblo', env: p.env, sub: p.sub, iat: now, exp: now + 300000, typ: 'exam_result', level: p.course || '', level_real: p.course || '', capped: false, score: null, course: p.course || '', certificate: ev && !ev.err ? 'issued' : 'none' };
+  const q = { v: 1, iss: 'levexa', aud: 'abblo', env: p.env, sub: p.sub, iat: now, exp: now + 300000, typ: 'exam_result', level: p.course || '', level_real: p.course || '', capped: false, score: null, course: p.course || '', certificate: ev && !ev.err ? 'issued' : 'none', cert_number: c ? c.number : null, cert_code: c ? c.verification_code : null };
   return { p: q, url: (p.return || 'abblo.html').replace(/#.*$/, '') + '#levexa=' + abB64({ p: q, s: abSign(q) }), cert: c };
 }
 function vAbblo() {
