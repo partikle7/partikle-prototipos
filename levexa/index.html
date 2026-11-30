@@ -2232,7 +2232,7 @@ function vVerificar() {
     if (!r.c) res = `<div class="notice bad"><b>Código no encontrado.</b> Verifica que esté escrito exactamente como aparece en el certificado.</div>`;
     else { const st = certState(r.c), a = attemptOfCert(r.c), p = candOf(a.candId);
       res = `<section class="panel"><div class="notice ${st === 'valid' ? 'ok' : 'bad'}"><b>${st === 'valid' ? 'Certificado válido y vigente' : st === 'revoked' ? 'Certificado revocado' : 'Certificado vencido'}</b></div>
-        <dl class="dl"><dt>A nombre de</dt><dd><b>${esc(p?.name)}</b></dd><dt>Nivel MCER</dt><dd>${lvlTag(LEVELS.indexOf(a.level))} · puntaje ${a.score}/100</dd><dt>Número</dt><dd class="mono">${r.c.number}</dd><dt>Emitido</dt><dd>${fmtD(r.c.issued_on)}</dd><dt>Vigente hasta</dt><dd>${fmtD(r.c.valid_until)}</dd></dl></section>`; }
+        <dl class="dl"><dt>A nombre de</dt><dd><b>${esc(p?.name)}</b></dd><dt>Nivel MCER</dt><dd>${lvlTag(LEVELS.indexOf(a.level))} · puntaje ${a.score}/100</dd><dt>Número</dt><dd class="mono">${r.c.number}</dd><dt>Emitido</dt><dd>${fmtD(r.c.issued_on)}</dd><dt>Vigente hasta</dt><dd>${fmtD(r.c.valid_until)}</dd></dl>${st === 'valid' ? `<div class="row"><button class="btn btn-primary" data-act="certView" data-id="${r.c.id}">Ver certificado, imprimir o guardar PDF</button></div>` : ''}</section>`; }
   }
   return head('Verificar certificado', 'Consulta pública: ingresa el código de verificación impreso en el certificado.') +
     `<section class="panel" style="max-width:640px"><form data-form="verify" novalidate>${fld('Código de verificación', 'code', U.ver || S.certificates[0]?.verification_code || '', { req: 1, attrs: 'placeholder="VER-XXXX-XXXX" autocomplete="off" style="text-transform:uppercase"' })}<button class="btn btn-primary" type="submit">Verificar</button></form>
@@ -2389,7 +2389,9 @@ function abBoot() {
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* sin historial */ }
     const code = mc[1].toUpperCase(); S.auth = null; login({ role: 'pub', name: 'Visitante', guest: true });
     S.ui.view = 'verificar'; U.ver = code; U.verRes = { c: S.certificates.find(c => c.verification_code === code) };
-    abEvent('in', 'cert_view', null, !!U.verRes.c, U.verRes.c ? '' : 'CERT_NOT_FOUND', 'Consulta del certificado ' + code); return;
+    abEvent('in', 'cert_view', null, !!U.verRes.c, U.verRes.c ? '' : 'CERT_NOT_FOUND', 'Consulta del certificado ' + code);
+    if (U.verRes.c && certState(U.verRes.c) === 'valid') setTimeout(() => openCert(U.verRes.c.id), 0);   // abre el certificado listo para imprimir
+    return;
   }
   const m = /^#abblo=([\w-]+)/.exec(location.hash); if (!m) return;
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* sin historial */ }
