@@ -337,6 +337,10 @@ body.auth #side,body.auth .top .menu-btn{display:none !important;}
   tbody tr:hover td{background:none;}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important;}}
+.ab-steps{list-style:none;margin:18px 0;padding:0;display:grid;gap:8px}
+.ab-steps li{display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:14px;background:var(--surface-2);font-weight:600;opacity:.45;transition:opacity .25s}
+.ab-steps li.on{opacity:1}
+.ab-steps .abi{width:22px;display:grid;place-items:center;flex:none}
 </style>
 </head>
 <body>
@@ -603,10 +607,13 @@ function seed() {
 
   // Organizaciones y contactos
   s.organizations = [
-    { id: 'o1', name: 'Universidad del Norte Andino', nit: '900.123.456-1', code: 'UNA', status: 'active' },
-    { id: 'o2', name: 'Universidad Politécnica del Pacífico', nit: '900.234.567-2', code: 'UPP', status: 'active' },
-    { id: 'o3', name: 'Colegio Horizonte Bilingüe', nit: '900.345.678-3', code: 'CHB', status: 'active' },
-    { id: 'o4', name: 'Instituto Técnico Meridiano', nit: '900.456.789-4', code: 'ITM', status: 'active' }
+    { id: 'o1', name: 'Universidad del Norte Andino', nit: '900.123.456-1', code: 'UNA', status: 'active', abblo_env: 'ies', own_app: true },
+    { id: 'o2', name: 'Universidad Politécnica del Pacífico', nit: '900.234.567-2', code: 'UPP', status: 'active', abblo_env: 'ies', own_app: true },
+    { id: 'o3', name: 'Colegio Horizonte Bilingüe', nit: '900.345.678-3', code: 'CHB', status: 'active', abblo_env: 'colegios', own_app: false },
+    { id: 'o4', name: 'Instituto Técnico Meridiano', nit: '900.456.789-4', code: 'ITM', status: 'active', abblo_env: null, own_app: true },
+    { id: 'o5', name: 'Universidad Central del Dorado', nit: '900.567.890-5', code: 'UCD', status: 'active', abblo_env: 'ies', own_app: false },
+    { id: 'o6', name: 'Universidad Sur del Lago', nit: '900.678.901-6', code: 'USL', status: 'active', abblo_env: 'ies', own_app: false },
+    { id: 'o7', name: 'Universidad Interandina', nit: '900.789.012-7', code: 'UIN', status: 'inactive', abblo_env: 'ies', own_app: false }
   ];
   const ct = (organization_id, fullname, email, phone) => s.organization_contacts.push({ id: uid('k'), organization_id, fullname, email, phone, status: 'active' });
   ct('o1', 'Marcela Duarte', 'm.duarte@ejemplo.edu.co', '+57 300 000 0101'); ct('o1', 'Felipe Arias', 'f.arias@ejemplo.edu.co', '+57 300 000 0102');
@@ -628,6 +635,7 @@ function seed() {
   mkUser({ name: 'Natalia', last: 'Bernal', email: 'n.bernal@ejemplo.edu.co', role: 'org_admin', type: 'manager', orgId: 'o2' });
   mkUser({ name: 'Iván', last: 'Salcedo', email: 'i.salcedo@ejemplo.edu.co', role: 'org_admin', type: 'manager', orgId: 'o3' });
   mkUser({ name: 'Diana', last: 'Lozano', email: 'd.lozano@ejemplo.edu.co', role: 'org_admin', type: 'manager', orgId: 'o4' });
+  mkUser({ name: 'Ernesto', last: 'Cifuentes', email: 'e.cifuentes@ejemplo.edu.co', role: 'org_admin', type: 'manager', orgId: 'o5' });
   const adminOf = oid => s.users.find(u => { const p = s.profiles.find(x => x.id === u.profile_id); return p.organization_id === oid && s.roles.find(r => r.id === u.role_id).name === 'org_admin'; });
   const orgOfUser = uId => s.profiles.find(p => p.id === s.users.find(u => u.id === uId).profile_id).organization_id;
 
@@ -676,6 +684,7 @@ function seed() {
   mkBatch('o3', 90, 50000, -40, ['C:20', 'A:4', 'A:2', 'D', 'D', 'D']);
   mkBatch('o4', -20, 55000, -200, ['C:160', 'C:140', 'A:100', 'R:90', 'D', 'D']);
   mkBatch('o4', 60, 55000, -35, ['A:3', 'A:30', 'D', 'D', 'D']);
+  mkBatch('o5', -10, 52000, -120, ['D', 'D', 'D']);   // solo licencias vencidas: caso «lote vencido» de ABBLO
   // Compras individuales: la licencia se crea directamente, sin lote (batch_id = null)
   const ind = (u, tok, age) => {
     const p = mkPurchase({ userId: u.id, qty: 1, price: EXAM_PRICE.x1, date: at(-age), gateway: 'pse' });
@@ -721,6 +730,7 @@ function seed() {
     const c = issueCert(s, r, cfgRT);
     if (i === 3 || i === 8) c.status = 'revoked';
   });
+  s.integration_events = [];
   return s;
 }
 
@@ -731,11 +741,11 @@ function seed() {
    question_resources, exam_questions, exam_configs, exam_skill_configs, purchases, batch_licenses, licenses,
    license_assignments, exam_attempts, attempt_questions, exam_results, skill_results, certificate_templates, certificates
    ===================================================================== */
-const KEY = 'levexa_proto_v6';
+const KEY = 'levexa_proto_v7';
 let S;
 function load() {
   try { const r = localStorage.getItem(KEY); if (r) { S = JSON.parse(r); } } catch (e) { S = null; }
-  if (!S || !S.exam_configs || !S.exam_skill_configs || !S.license_assignments || !S.profiles) S = seed();
+  if (!S || !S.exam_configs || !S.exam_skill_configs || !S.license_assignments || !S.profiles || !S.integration_events) S = seed();
   // Un examen que quedó en curso al recargar queda interrumpido y se puede reanudar (documento, sección 22.7)
   S.exam_attempts.forEach(a => { if (a.status === 'in_progress') { a.status = 'interrupted'; a.interruptions = (a.interruptions || 0) + 1; } });
 }
@@ -1453,8 +1463,8 @@ const DEMO_PASS = 'Demo1234';
 const passOk = p => (p || '').length >= 8 && /[A-Za-z]/.test(p) && /\d/.test(p);
 const ROLE_LABEL = { admin: 'Administrador de plataforma', org: 'Administrador de organización', cand: 'Candidato', pub: 'Visitante' };
 // Cada módulo exige un permiso (GROUP_PERMISSION del rol del usuario)
-const NAV_PERM = { resumen: null, orgs: 'manage_organizations', lotes: 'manage_licenses', banco: 'manage_questions', config: 'manage_exam_config', usuarios: 'manage_users', indep: 'manage_candidates', resultados: 'view_results', candidatos: 'manage_candidates', compras: 'view_purchases', examen: 'take_exam', comprar: 'purchase_licenses', verificar: null };
-const navOf = role => ROLES[role].nav.filter(([k]) => can(NAV_PERM[k]));
+const NAV_PERM = { resumen: null, orgs: 'manage_organizations', lotes: 'manage_licenses', banco: 'manage_questions', config: 'manage_exam_config', usuarios: 'manage_users', indep: 'manage_candidates', resultados: 'view_results', candidatos: 'manage_candidates', compras: 'view_purchases', examen: 'take_exam', comprar: 'purchase_licenses', verificar: null, integracion: 'manage_organizations' };
+const navOf = role => ROLES[role].nav.filter(([k]) => can(NAV_PERM[k]) && !(S.auth && S.auth.via === 'abblo' && k !== 'examen'));
 const UI_ROLE = { super_admin: 'admin', org_admin: 'org', coordinator: 'org', candidate: 'cand' };
 const initials = n => (n || '?').split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 
@@ -1489,7 +1499,7 @@ function vAuth() {
       <button class="btn btn-primary" type="submit" style="width:100%">Ingresar</button></form>
       <p style="text-align:center;margin:12px 0"><button type="button" class="btn btn-ghost btn-sm" data-act="forgot">¿Olvidaste tu contraseña?</button></p>
       <div class="notice info"><b>Cuentas de demostración</b> (contraseña <span class="mono">${DEMO_PASS}</span>). Pulsa una para rellenar el formulario:<div class="chips" style="margin-top:8px">${demo.map(([n, a]) => `<button type="button" class="chip" data-act="fillLogin" data-email="${esc(a.email)}">${n}</button>`).join('')}</div></div>
-      <div class="row" style="justify-content:center"><button type="button" class="btn btn-sm" data-act="guestExam">Tengo un código de licencia</button><button type="button" class="btn btn-sm" data-act="guestVerify">Verificar un certificado</button></div>`;
+      <div class="row" style="justify-content:center"><button type="button" class="btn btn-sm" data-act="guestExam">Tengo un código de licencia</button><button type="button" class="btn btn-sm" data-act="guestVerify">Verificar un certificado</button><a class="btn btn-sm btn-lime" href="abblo.html">Simular ingreso desde ABBLO</a></div>`;
   } else {
     const ind = U.regType === 'ind', n = S.seq;
     const pw = fld('Contraseña', 'pass', DEMO_PASS, { req: 1, type: 'password', hint: 'Mínimo 8 caracteres, con letras y números.' }) + fld('Confirmar contraseña', 'pass2', DEMO_PASS, { req: 1, type: 'password' });
@@ -1512,6 +1522,7 @@ function submitLogin(f) {
   const v = Object.fromEntries(new FormData(f)), email = (v.email || '').trim().toLowerCase();
   if (!isEmail(email) || !v.pass) { showErrs(f, { form: 'Ingresa tu correo y tu contraseña.' }); return; }
   const u = S.users.find(x => x.email.toLowerCase() === email);
+  if (u && u.auth_provider === 'abblo') { showErrs(f, { form: 'Esta cuenta entra desde ABBLO: no tiene contraseña en Levexa. Ingresa desde tu app de ABBLO.' }); return; }
   if (!u || u.password !== hashPass(v.pass)) { showErrs(f, { form: 'Correo o contraseña incorrectos.' }); return; }
   if (!u.status) { showErrs(f, { form: 'Tu cuenta está inactiva. Comunícate con soporte.' }); return; }
   const p = profileOf(u.id), orgId = p?.organization_id || null;
@@ -2092,7 +2103,7 @@ function vInstr() {
       ${resume ? `<div class="notice warn"><b>Examen interrumpido:</b> tus respuestas anteriores están guardadas y continuarás desde la parte en curso. El reloj de esa parte se reinicia.</div>`
         : `<div class="notice warn"><b>Atención:</b> al iniciar se consume tu licencia <span class="mono">${lic.code}</span>. Solo permite un examen. Si se interrumpe (conexión, energía), podrás reanudarlo con el mismo código.</div>`}
       <form data-form="start" novalidate><div class="field"><label><input type="checkbox" name="ok" value="1" checked> ${resume ? 'Entiendo que continúo el examen en curso.' : 'Entiendo que iniciar consume mi licencia.'}</label><small class="err" id="e-ok" role="alert"></small></div>
-      <div class="row"><button type="button" class="btn" data-act="exCancel">Volver</button><button class="btn btn-primary" type="submit">${resume ? 'Reanudar examen' : 'Iniciar examen'}</button></div></form></section>`;
+      <div class="row"><button type="button" class="btn" data-act="exCancel">${S.auth && S.auth.abblo ? 'Volver a ABBLO' : 'Volver'}</button><button class="btn btn-primary" type="submit">${resume ? 'Reanudar examen' : 'Iniciar examen'}</button></div></form></section>`;
 }
 const fmtClock = s => { s = Math.max(0, Math.ceil(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 const skillLeft = ex => skillCfgOf(ex.E.cfg, ex.k).max_minutes * 60 - (Date.now() - ex.E.sess[ex.k].startedMs) / 1000;
@@ -2120,11 +2131,15 @@ function vBetween() {
     `<section class="panel" style="max-width:640px"><p>Sigue la parte <b>${done + 1} de 4: ${esc(SKILLS[k])}</b>, con entre ${sc.min_items} y ${sc.max_items} preguntas y hasta ${sc.max_minutes} minutos. El reloj arranca cuando continúes.</p><div class="row"><button class="btn btn-primary" data-act="exNext">Continuar con ${esc(SKILLS[k])}</button></div></section>`;
 }
 function vFinal() {
-  const { v, cert, cand } = U.ex, w = v.writing;
-  return head('Examen finalizado', `Gracias, ${cand.name}.`) +
+  const { v, cert, cand, abDone } = U.ex, w = v.writing, ab = S.auth && S.auth.abblo, e = ab && AB_ENVS[ab.env], capI = e ? LEVELS.indexOf(e.cap) : 9;
+  const certBlock = cert
+    ? `<p class="muted">Certificado <span class="mono">${cert.number}</span><br>Código de verificación: <b class="mono">${cert.verification_code}</b></p><div class="row" style="justify-content:center"><button class="btn btn-primary" data-act="certView" data-id="${cert.id}">Ver certificado</button>${ab ? '' : '<button class="btn" data-act="exDone">Salir</button>'}</div>`
+    : `<div class="notice info" style="text-align:left"><b>Tu certificado está en espera.</b><br>Se emite cuando pagues tu curso en ABBLO. Tu nivel ya quedó registrado.</div>`;
+  const abBlock = ab ? `${v.levelIdx > capI ? `<div class="notice warn" style="text-align:left">En <b>${esc(e.label)}</b> se registra tu nivel como <b>${e.cap}</b> (el máximo de este entorno). Tu resultado real, <b>${v.level}</b>, queda guardado en Levexa.</div>` : ''}<div class="row" style="justify-content:center"><button class="btn btn-lime" data-act="abReturn">Volver a ABBLO</button></div>` : '';
+  return head(abDone ? 'Tu resultado' : 'Examen finalizado', abDone ? `Ya habías presentado el examen, ${cand.name}.` : `Gracias, ${cand.name}.`) +
     `<div class="grid g2"><section class="panel" style="text-align:center"><p class="muted">Tu nivel MCER</p><div class="bignum">${v.level}</div><p>Puntaje <b>${v.score}/100</b> · θ = <b>${fmtTheta(v.theta)}</b> ± ${v.se.toFixed(2)} · tiempo total <b>${fmtSec(v.totalTime)}</b></p>
       <p>Curso asignado: <b>${esc(v.course)}</b> · ${esc(COURSES[v.levelIdx][1])}</p>
-      <p class="muted">Certificado <span class="mono">${cert.number}</span><br>Código de verificación: <b class="mono">${cert.verification_code}</b></p><div class="row" style="justify-content:center"><button class="btn btn-primary" data-act="certView" data-id="${cert.id}">Ver certificado</button><button class="btn" data-act="exDone">Salir</button></div></section>
+      ${certBlock}${abBlock}</section>
     <section class="panel"><h2>Resultado por habilidad</h2><div class="tbl-wrap"><table><thead><tr><th scope="col">Habilidad</th><th scope="col">Nivel</th><th scope="col">θ ± SE</th><th scope="col">Aciertos</th></tr></thead><tbody>${CAT_SKILLS.map(k => { const x = v.skills[k]; return `<tr><td>${esc(SKILLS[k])}</td><td>${lvlTag(x.level)} <span class="muted">${esc(levelRangeLabel(x.theta, x.se))}</span></td><td class="mono">${fmtTheta(x.theta)} ± ${x.se.toFixed(2)}</td><td>${x.ok}/${x.n}</td></tr>`; }).join('')}<tr><td>Writing</td><td colspan="3">${w && w.status === 'graded' ? `${lvlTag(w.level)} · banda ${w.band}/4` : 'Pendiente de calificación docente. No cambia tu nivel global.'}</td></tr></tbody></table></div>
       <h3 style="margin-top:14px">Recomendaciones</h3><ul>${RECO[v.levelIdx].map(r => `<li>${esc(r)}</li>`).join('')}</ul></section></div>`;
 }
@@ -2141,7 +2156,7 @@ function startExam() {
   l.status = 'consumed'; l.consumed_at = nowS;
   const cfg = activeCfg(l.exam_id);
   ex.E = newEngine(cfg, poolFor(S, l.exam_id), Math.random);
-  ex.att = { id: uid('t'), license_assignment_id: ex.asg.id, candidate_id: ex.cand.id, exam_id: l.exam_id, exam_config_id: cfg.id, current_skill_id: skId(CAT_SKILLS[0]), status: 'in_progress', started_at: nowS, finished_at: null, ip: '', user_agent: (navigator.userAgent || '').slice(0, 80), interruptions: 0 };
+  ex.att = { id: uid('t'), license_assignment_id: ex.asg.id, candidate_id: ex.cand.id, exam_id: l.exam_id, exam_config_id: cfg.id, current_skill_id: skId(CAT_SKILLS[0]), status: 'in_progress', started_at: nowS, finished_at: null, ip: '', user_agent: (navigator.userAgent || '').slice(0, 80), interruptions: 0, source: S.auth && S.auth.abblo ? 'abblo' : 'direct', external_ref: S.auth && S.auth.abblo ? S.auth.abblo.sub : null };
   S.exam_attempts.push(ex.att); save();
   beginSkill(CAT_SKILLS[0]);
 }
@@ -2203,7 +2218,9 @@ function submitWriting() {
 function finishExam(w) {
   const ex = U.ex, cfg = ex.E.cfg;
   const { r } = persistAttempt(S, { att: ex.att, E: ex.E, started_at: ex.att.started_at, finished_at: new Date().toISOString(), writing: w });
-  ex.cert = issueCert(S, r, cfg); ex.v = attemptView(ex.att); ex.stage = 'final'; commit();
+  const ab = S.auth && S.auth.abblo, hold = !!ab && ab.env === 'externos' && !userOf(ex.att.candidate_id).course_paid;
+  if (hold) ex.att.cert_hold = true;   // Externos: el certificado se emite cuando se paga el curso en ABBLO
+  ex.cert = hold ? null : issueCert(S, r, cfg); ex.v = attemptView(ex.att); ex.stage = 'final'; commit();
 }
 
 function vVerificar() {
@@ -2222,15 +2239,251 @@ function vVerificar() {
 }
 
 /* =====================================================================
+   14c. INTEGRACIÓN CON ABBLO (simulada)
+   ABBLO entrega a Levexa un objeto de sesión firmado (en el # de la URL, para que no viaje al servidor).
+   Levexa lo valida paso a paso (formato, firma, vigencia, institución, cuenta, licencia) y abre el examen
+   sin pedir otro inicio de sesión. Al terminar, devuelve el resultado a ABBLO con otro objeto firmado.
+   La firma es un hash con secreto compartido: en producción sería HMAC/JWT del lado servidor.
+   ===================================================================== */
+const AB_SECRET = 'abblo<>levexa·demo·2026';
+const abHash = str => { let h1 = 0x811c9dc5, h2 = 5381; for (const ch of str) { const c = ch.charCodeAt(0); h1 ^= c; h1 = Math.imul(h1, 16777619) >>> 0; h2 = ((h2 << 5) + h2 + c) >>> 0; } return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0'); };
+const abB64 = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const abUnb64 = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))));
+const abSign = p => abHash(AB_SECRET + '|' + JSON.stringify(p));
+const AB_ENVS = {
+  ies: { label: 'ABBLO IES', cap: 'B1', pays: 'La universidad (lotes)' },
+  colegios: { label: 'ABBLO Colegios', cap: 'B1', pays: 'El colegio (lotes)' },
+  externos: { label: 'ABBLO Externos', cap: 'C1', pays: 'El estudiante (curso en ABBLO)' },
+  org: { label: 'App de la organización', cap: 'C1', pays: 'La organización (lotes)' }
+};
+// Catálogo de errores que Levexa le muestra al estudiante y le devuelve a ABBLO
+const AB_ERRORS = {
+  MALFORMED: ['No pudimos leer tu sesión', 'El enlace que llegó desde ABBLO está incompleto o dañado.', 'Vuelve a ABBLO y entra de nuevo a Levexa.'],
+  BAD_SIGNATURE: ['Sesión no válida', 'La firma de ABBLO no coincide, así que no abrimos el examen por seguridad.', 'Vuelve a ABBLO y entra de nuevo a Levexa.'],
+  BAD_ISSUER: ['Origen no reconocido', 'La sesión no viene de ABBLO o pertenece a un entorno que Levexa no conoce.', 'Entra desde ABBLO.'],
+  EXPIRED: ['Tu sesión expiró', 'El acceso desde ABBLO dura pocos minutos y ya venció.', 'Vuelve a ABBLO y pulsa de nuevo «Ir a Levexa».'],
+  INST_UNKNOWN: ['Tu institución no está registrada', 'Levexa no tiene registrada la institución «{inst}».', 'Pide a tu institución que se registre en Levexa.'],
+  INST_INACTIVE: ['Tu institución está inactiva', '{org} está inactiva en Levexa, por eso no podemos abrirte el examen.', 'Comunícate con tu institución.'],
+  ENV_MISMATCH: ['Este acceso no corresponde a tu institución', '{org} no está configurada para entrar por «{env}».', 'Comunícate con tu institución o con soporte de Levexa.'],
+  NOT_REGISTERED: ['Aún no estás registrado en Levexa', '{org} todavía no te dio de alta en Levexa.', 'Pide a tu organización que te registre y te asigne una licencia.'],
+  USER_INACTIVE: ['Tu cuenta está inactiva', 'Tu cuenta de Levexa está inactiva, por eso no podemos abrirte el examen.', 'Comunícate con tu institución.'],
+  EMAIL_TAKEN: ['Ese correo ya tiene una cuenta en Levexa', 'Ya existe una cuenta de Levexa con el correo {email} que no viene de ABBLO.', 'Ingresa directamente en Levexa con ese correo o usa otro en ABBLO.'],
+  NO_LICENSE_ASSIGNED: ['Aún no tienes una licencia', 'Tu organización no te ha asignado una licencia de examen.', 'Pide a tu organización que te asigne una licencia.'],
+  NO_LICENSES: ['Tu institución no tiene licencias disponibles', '{org} no tiene licencias disponibles para asignarte.', 'Pide a tu institución que adquiera más licencias.'],
+  LOTE_EXPIRED: ['Las licencias de tu institución vencieron', 'Los lotes de licencias de {org} ya vencieron.', 'Pide a tu institución que renueve sus licencias.'],
+  LIC_REVOKED: ['Tu licencia fue revocada', 'Tu organización revocó tu licencia de examen.', 'Comunícate con tu organización.'],
+  LIC_EXPIRED: ['Tu licencia venció', 'Tu licencia venció el {date} y ya no puede usarse.', 'Pide a tu organización que te asigne una nueva.'],
+  PAID_UNKNOWN: ['No encontramos al estudiante del pago', 'Levexa recibió un pago de curso, pero no conoce a ese estudiante.', 'ABBLO debe reenviar el pago después de que el estudiante ingrese a Levexa.']
+};
+function abErr(code, ctx = {}) {
+  const [title, message, hint] = AB_ERRORS[code], f = s => s.replace(/\{(\w+)\}/g, (_, k) => ctx[k] != null ? ctx[k] : '');
+  return { code, title, message: f(message), hint: f(hint) };
+}
+function abEvent(dir, type, p, ok, code, detail) {
+  S.integration_events = S.integration_events || [];
+  S.integration_events.unshift({ id: uid('ev'), at: new Date().toISOString(), dir, type, env: (p && p.env) || '—', sub: (p && p.sub) || '—', ok, code: code || '', detail: detail || '' });
+  S.integration_events = S.integration_events.slice(0, 200); save();
+}
+// Valida el objeto de sesión paso a paso; no cambia datos: devuelve un plan que se aplica al continuar
+function abResolve(raw) {
+  const names = ['Leyendo la sesión de ABBLO', 'Verificando la firma', 'Comprobando la vigencia', 'Identificando tu institución', 'Buscando tu cuenta en Levexa', 'Revisando tu licencia'];
+  const steps = names.map(t => ({ t, st: 'skip', note: '' })), res = { steps, err: null, plan: null, p: null };
+  const ok = (i, note) => { steps[i].st = 'ok'; steps[i].note = note || ''; };
+  const fail = (i, code, ctx) => { steps[i].st = 'fail'; res.err = abErr(code, ctx); return res; };
+  let env;
+  try { env = abUnb64(raw); } catch (e) { return fail(0, 'MALFORMED'); }
+  if (!env || !env.p || typeof env.s !== 'string' || !['session', 'course_paid'].includes(env.p.typ)) return fail(0, 'MALFORMED');
+  const p = env.p; res.p = p; ok(0, p.typ === 'course_paid' ? 'Pago de curso recibido' : 'Sesión de ' + p.name + ' ' + p.last_name);
+  if (env.s !== abSign(p)) return fail(1, 'BAD_SIGNATURE');
+  if (p.iss !== 'abblo' || p.aud !== 'levexa' || !AB_ENVS[p.env]) return fail(1, 'BAD_ISSUER');
+  ok(1, 'Firma válida');
+  if (!(p.exp > Date.now())) return fail(2, 'EXPIRED');
+  ok(2, 'Vigente hasta las ' + new Date(p.exp).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+  if (p.typ === 'course_paid') { res.plan = { kind: 'paid', p }; return res; }
+  let org = null, create = null, user = null;
+  if (p.env !== 'externos') {
+    org = S.organizations.find(o => o.code === p.institution);
+    if (!org) return fail(3, 'INST_UNKNOWN', { inst: p.institution || '—' });
+    if (org.status !== 'active') return fail(3, 'INST_INACTIVE', { org: org.name });
+    if (p.env === 'org' ? !org.own_app : org.abblo_env !== p.env) return fail(3, 'ENV_MISMATCH', { org: org.name, env: AB_ENVS[p.env].label });
+    ok(3, org.name);
+  } else ok(3, 'Estudiante externo: no pertenece a una institución');
+  const mail = String(p.email || '').toLowerCase();
+  if (p.env === 'externos') {
+    user = S.users.find(u => u.auth_provider === 'abblo' && u.external_id === p.sub);
+    if (!user) { if (S.users.some(u => u.email.toLowerCase() === mail)) return fail(4, 'EMAIL_TAKEN', { email: p.email }); create = true; }
+  } else {
+    const inOrg = u => { const pr = profileOf(u.id); return pr && pr.organization_id === org.id && roleName(u) === 'candidate'; };
+    user = S.users.find(u => inOrg(u) && profileOf(u.id).identification_number === String(p.doc).trim()) || S.users.find(u => inOrg(u) && u.email.toLowerCase() === mail);
+    if (!user) {
+      if (p.env === 'org') return fail(4, 'NOT_REGISTERED', { org: org.name });
+      if (S.users.some(u => u.email.toLowerCase() === mail)) return fail(4, 'EMAIL_TAKEN', { email: p.email });
+      create = true;
+    }
+  }
+  if (user && !user.status) return fail(4, 'USER_INACTIVE');
+  ok(4, user ? 'Cuenta encontrada: ' + personName(user.id) : 'Cuenta nueva: se crea con tus datos de ABBLO');
+  const plan = { kind: 'session', p, org, user, create, lic: null, asg: null, att: null, mode: '', msg: '' };
+  if (user) {
+    const lastAsg = l => S.license_assignments.filter(a => a.license_id === l.id).at(-1);
+    const mine = S.licenses.filter(l => { const a = currentAsg(l) || (l.status === 'revoked' ? lastAsg(l) : null); return (a && a.user_id === user.id) || l.owner_user_id === user.id; });
+    const tag = l => {
+      const a = currentAsg(l) || lastAsg(l), ats = a ? S.exam_attempts.filter(t => t.license_assignment_id === a.id) : [];
+      if (l.status === 'consumed') { const i = ats.find(t => t.status === 'interrupted'), f = ats.find(t => t.status === 'finished'); return i ? ['resume', i, a] : f ? ['done', f, a] : null; }
+      if (l.status === 'revoked') return ['revoked', null, a];
+      if (licState(l) === 'expired') return ['expired', null, a];
+      return l.status === 'assigned' ? ['ready', null, a] : null;
+    };
+    const found = ['resume', 'ready', 'done', 'revoked', 'expired'].map(k => { for (const l of mine) { const t = tag(l); if (t && t[0] === k) return { l, k, att: t[1], asg: t[2] }; } return null; }).find(Boolean);
+    if (found) {
+      if (found.k === 'revoked') return fail(5, 'LIC_REVOKED');
+      if (found.k === 'expired') return fail(5, 'LIC_EXPIRED', { date: fmtD(found.l.expires_at) });
+      Object.assign(plan, { lic: found.l, att: found.att, asg: found.asg, mode: found.k });
+      plan.msg = { ready: 'Tu licencia ya estaba asignada: la usamos para abrir tu examen.', resume: 'Tienes un examen en curso: lo retomas donde lo dejaste.', done: 'Ya presentaste el examen: te mostramos tu resultado.' }[found.k];
+      ok(5, plan.msg); res.plan = plan; return res;
+    }
+  }
+  if (p.env === 'org') return fail(5, 'NO_LICENSE_ASSIGNED');
+  if (p.env === 'externos') { plan.mode = 'direct'; plan.msg = 'Como estudiante externo, creamos tu licencia sin lote ni compra: el curso lo pagas en ABBLO.'; ok(5, plan.msg); res.plan = plan; return res; }
+  const bids = new Set(S.batch_licenses.filter(b => b.organization_id === org.id && b.status === 'active').map(b => b.id));
+  const free = S.licenses.filter(l => bids.has(l.batch_id) && l.status === 'available');
+  const lic = free.find(l => licState(l) === 'available');
+  if (!lic) return fail(5, free.length ? 'LOTE_EXPIRED' : 'NO_LICENSES', { org: org.name });
+  Object.assign(plan, { lic, mode: 'reserve', msg: 'Reservamos una licencia del lote de ' + org.name + ' a tu nombre.' });
+  ok(5, plan.msg); res.plan = plan; return res;
+}
+// Crea o enlaza la cuenta y reserva la licencia (efectos reales; se ejecuta al pulsar «Continuar»)
+function abApply(pl) {
+  const p = pl.p; let user = pl.user, lic = pl.lic, asg = pl.asg;
+  if (pl.create) {
+    const it = S.identification_types.find(t => t.code === p.doc_type) || S.identification_types[0];
+    const prof = { id: uid('pf'), organization_id: pl.org ? pl.org.id : null, identification_type_id: it.id, identification_number: String(p.doc), student_code: '', name: p.name, last_name: p.last_name, profile_type: pl.org ? 'organization_candidate' : 'individual_candidate' };
+    user = { id: uid('u'), role_id: S.roles.find(r => r.name === 'candidate').id, profile_id: prof.id, email: p.email, password: 'abblo$sso', status: true, last_access: null, auth_provider: 'abblo', external_id: p.sub };
+    S.profiles.push(prof); S.users.push(user);
+  } else if (!user.external_id) user.external_id = p.sub;
+  if (pl.mode === 'direct') {
+    lic = { id: uid('l'), owner_user_id: user.id, batch_id: null, purchase_id: null, exam_id: 'x1', code: genCode('ENG', new Set(S.licenses.map(l => l.code))), consumed_at: null, expires_at: new Date(Date.now() + 365 * DAY).toISOString(), status: 'available' };
+    S.licenses.push(lic);
+  }
+  if (pl.mode === 'direct' || pl.mode === 'reserve') { newAsg(lic, user.id); asg = currentAsg(lic); }
+  user.last_access = new Date().toISOString();
+  return { user, lic, asg };
+}
+// Pago del curso en ABBLO: se emite el certificado que estaba retenido
+function abApplyPaid(p) {
+  const user = S.users.find(u => u.auth_provider === 'abblo' && u.external_id === p.sub);
+  if (!user) return { err: abErr('PAID_UNKNOWN') };
+  user.course_paid = true; user.course_paid_ref = p.ref;
+  const certs = [];
+  S.exam_attempts.filter(a => a.candidate_id === user.id && a.cert_hold).forEach(a => {
+    const r = S.exam_results.find(x => x.exam_attempt_id === a.id);
+    if (r && !S.certificates.some(c => c.exam_result_id === r.id)) certs.push(issueCert(S, r, activeCfg(a.exam_id)));
+    a.cert_hold = false;
+  });
+  return { user, certs };
+}
+function abBoot() {
+  const m = /^#abblo=([\w-]+)/.exec(location.hash); if (!m) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* sin historial */ }
+  S.auth = null; U.pay = null; U.ex = { stage: 'entry' };
+  const r = abResolve(m[1]); U.ab = Object.assign(r, { shown: 0, done: false, back: null });
+  abEvent('in', r.p ? r.p.typ : 'session', r.p, !r.err, r.err ? r.err.code : '', r.err ? r.err.title : (r.plan && r.plan.msg) || '');
+  abAnimate();
+}
+function abAnimate(ms = 520) {
+  const ab = U.ab, stop = ab.steps.findIndex(s => s.st !== 'ok') < 0 ? ab.steps.length : ab.steps.findIndex(s => s.st !== 'ok') + 1;
+  const tick = () => {
+    if (U.ab !== ab) return;
+    if (ab.shown < stop) { ab.shown++; render(); setTimeout(tick, ms); return; }
+    ab.done = true;
+    if (ab.plan && ab.plan.kind === 'paid') { ab.paid = abApplyPaid(ab.plan.p); if (ab.paid.err) ab.err = ab.paid.err; abEvent('in', 'course_paid', ab.plan.p, !ab.paid.err, ab.paid.err ? ab.paid.err.code : '', ab.paid.err ? ab.paid.err.title : 'Certificados emitidos: ' + ab.paid.certs.length); }
+    save(); render();
+  };
+  render(); setTimeout(tick, ms);
+}
+function abContinue() {
+  const ab = U.ab, pl = ab.plan, r = abApply(pl), p = pl.p, pr = profileOf(r.user.id);
+  abEvent('sys', 'session_ok', p, true, pl.mode, 'Modo: ' + pl.mode);
+  const ctx = { env: p.env, sub: p.sub, ret: p.return || 'abblo.html' };
+  U.ab = null;
+  login({ userId: r.user.id, role: 'cand', name: fullName(pr), email: r.user.email, orgId: pr.organization_id || null, via: 'abblo', abblo: ctx });
+  const c = candOf(r.user.id);
+  U.ex = pl.mode === 'done' ? { stage: 'final', v: attemptView(pl.att), cert: certOf(pl.att.id), cand: c, att: pl.att, abDone: true }
+    : { stage: 'instr', lic: r.lic, cand: c, asg: r.asg, resume: pl.mode === 'resume' ? pl.att : null };
+  commit();
+}
+// Objeto firmado que Levexa le devuelve a ABBLO
+function abReturnUrl(kind) {
+  const a = S.auth.abblo, now = Date.now(), base = { v: 1, iss: 'levexa', aud: 'abblo', env: a.env, sub: a.sub, iat: now, exp: now + 300000 }, ex = U.ex;
+  let p;
+  if (kind === 'result' && ex.v) {
+    const capI = LEVELS.indexOf(AB_ENVS[a.env].cap), idx = Math.min(ex.v.levelIdx, capI);
+    p = Object.assign(base, { typ: 'exam_result', level: LEVELS[idx], level_real: ex.v.level, capped: ex.v.levelIdx > capI, score: ex.v.score, course: ex.v.course, certificate: ex.cert ? 'issued' : 'pending_course_payment' });
+  } else p = Object.assign(base, { typ: 'session_error', code: 'CANCELLED', title: 'Saliste del examen', message: 'Tu examen quedó guardado. Puedes volver a Levexa desde ABBLO cuando quieras y continuarlo.', hint: '' });
+  return { p, url: (a.ret || 'abblo.html').replace(/#.*$/, '') + '#levexa=' + abB64({ p, s: abSign(p) }) };
+}
+function abErrorUrl(err, p) {
+  const now = Date.now(), q = { v: 1, iss: 'levexa', aud: 'abblo', env: (p && p.env) || 'ies', sub: (p && p.sub) || '', iat: now, exp: now + 300000, typ: 'session_error', code: err.code, title: err.title, message: err.message, hint: err.hint };
+  return { p: q, url: ((p && p.return) || 'abblo.html').replace(/#.*$/, '') + '#levexa=' + abB64({ p: q, s: abSign(q) }) };
+}
+function abPaidUrl(p) {
+  const now = Date.now(), ev = U.ab.paid, c = ev && ev.certs[0];
+  const q = { v: 1, iss: 'levexa', aud: 'abblo', env: p.env, sub: p.sub, iat: now, exp: now + 300000, typ: 'exam_result', level: p.course || '', level_real: p.course || '', capped: false, score: null, course: p.course || '', certificate: ev && !ev.err ? 'issued' : 'none' };
+  return { p: q, url: (p.return || 'abblo.html').replace(/#.*$/, '') + '#levexa=' + abB64({ p: q, s: abSign(q) }), cert: c };
+}
+function vAbblo() {
+  const ab = U.ab, p = ab.p || {}, env = AB_ENVS[p.env];
+  const li = ab.steps.map((s, i) => {
+    const shown = i < ab.shown, cur = i === ab.shown && !ab.done;
+    const ic = shown ? (s.st === 'ok' ? '<b style="color:var(--ok)">✓</b>' : s.st === 'fail' ? '<b style="color:var(--bad)">✕</b>' : '<b>–</b>') : cur ? '<span class="spinner" style="width:16px;height:16px;border-width:3px" aria-hidden="true"></span>' : '<b>·</b>';
+    return `<li class="${shown || cur ? 'on' : ''}"><span class="abi">${ic}</span><span>${esc(s.t)}${shown && s.note ? `<small class="muted" style="display:block;font-weight:500">${esc(s.note)}</small>` : ''}</span></li>`;
+  }).join('');
+  let end = '';
+  if (ab.done) {
+    if (ab.plan && ab.plan.kind === 'paid') {
+      const pu = ab.paid && !ab.paid.err ? abPaidUrl(p) : null;
+      end = ab.paid.err ? `<div class="notice bad" role="alert"><b>${esc(ab.paid.err.title)}</b><br>${esc(ab.paid.err.message)}</div>`
+        : `<div class="notice ok" role="status"><b>Pago del curso recibido (${esc(p.ref)}).</b><br>${ab.paid.certs.length ? `Emitimos el certificado <span class="mono">${esc(ab.paid.certs[0].number)}</span> · código <span class="mono">${esc(ab.paid.certs[0].verification_code)}</span>.` : 'No había certificados pendientes de pago.'}</div>
+          <div class="row"><button class="btn btn-lime" data-act="abBackPaid">Volver a ABBLO</button><button class="btn" data-act="abExit">Ir a Levexa</button></div>`;
+    } else if (ab.err) {
+      end = `<div class="notice bad" role="alert"><b>${esc(ab.err.title)}</b><br>${esc(ab.err.message)}${ab.err.hint ? '<br>' + esc(ab.err.hint) : ''}<br><span class="mono" style="font-size:.78rem">Código: ${esc(ab.err.code)}</span></div>
+        <div class="row"><button class="btn btn-lime" data-act="abBack">Volver a ABBLO</button><button class="btn" data-act="abExit">Ir a Levexa</button></div>`;
+    } else {
+      end = `<div class="notice ok" role="status"><b>Todo listo, ${esc(p.name)}.</b><br>${esc(ab.plan.msg)}</div><div class="row"><button class="btn btn-lime" data-act="abGo">${ab.plan.mode === 'done' ? 'Ver mi resultado' : ab.plan.mode === 'resume' ? 'Retomar examen' : 'Continuar al examen'}</button></div>`;
+    }
+  }
+  return `<div class="auth-wrap" style="grid-template-columns:minmax(0,560px);justify-content:center"><section class="panel auth-card"><div class="brand" style="color:var(--deep);margin-bottom:6px"><i class="logo-l" aria-hidden="true">L</i><span>Levexa</span></div>
+    <h2 style="font-size:1.4rem">${ab.plan && ab.plan.kind === 'paid' ? 'Pago recibido desde ABBLO' : 'Entrando desde ABBLO'}</h2>
+    <p class="muted">${env ? esc(env.label) + ' · ' : ''}Validamos tu acceso sin que tengas que iniciar sesión otra vez.</p>
+    <ul class="ab-steps" aria-live="polite">${li}</ul>${end}</section></div>`;
+}
+function vIntegracion() {
+  const evs = S.integration_events || [], errs = evs.filter(e => !e.ok).length, held = S.exam_attempts.filter(a => a.cert_hold).length;
+  const k = (v, t) => `<div class="kpi"><b>${v}</b><span>${t}</span></div>`;
+  const orgs = S.organizations.map(o => `<tr><td><b>${esc(o.name)}</b><br><span class="mono muted">${esc(o.code)}</span></td><td>${badge(ORG_LABEL[o.status], STATUS_ORG[o.status])}</td>
+    <td><div class="chips">${[['ies', 'IES'], ['colegios', 'Colegios'], ['', 'Ninguno']].map(([v, t]) => `<button type="button" class="chip" data-act="abOrgEnv" data-org="${o.id}" data-env="${v}" aria-pressed="${(o.abblo_env || '') === v}">${t}</button>`).join('')}</div></td>
+    <td><button type="button" class="chip" data-act="abOwnApp" data-org="${o.id}" aria-pressed="${!!o.own_app}">${o.own_app ? 'Sí' : 'No'}</button></td></tr>`);
+  const routes = Object.entries(AB_ENVS).map(([key, e]) => `<tr><td><b>${esc(e.label)}</b></td><td>${lvlTag(LEVELS.indexOf(e.cap))}</td><td>${esc(e.pays)}</td><td>${key === 'externos' ? 'Se crea sin lote ni compra' : key === 'org' ? 'La asigna la organización' : 'Se reserva del lote al entrar'}</td></tr>`);
+  const log = evs.slice(0, 40).map(e => `<tr><td>${fmtDT(e.at)}</td><td>${e.dir === 'in' ? 'ABBLO → Levexa' : e.dir === 'out' ? 'Levexa → ABBLO' : 'Interno'}</td><td class="mono">${esc(e.type)}</td><td>${esc(AB_ENVS[e.env] ? AB_ENVS[e.env].label : e.env)}</td><td class="mono">${esc(e.sub)}</td><td>${e.ok ? badge('Correcto', 'ok') : badge('Error', 'bad')}${e.code ? ` <span class="mono">${esc(e.code)}</span>` : ''}</td><td>${esc(e.detail)}</td></tr>`);
+  const cat = Object.entries(AB_ERRORS).map(([c, [t, m]]) => `<tr><td class="mono">${c}</td><td>${esc(t)}</td><td>${esc(m.replace(/\{\w+\}/g, '…'))}</td></tr>`);
+  return head('Integración con ABBLO', 'Cómo entran los estudiantes desde ABBLO, qué valida Levexa y qué se devuelve a ABBLO.', '<a class="btn btn-primary" href="abblo.html" target="_blank" rel="noopener">Abrir simulador de ABBLO</a>') +
+    `<div class="grid g4" style="margin-bottom:16px">${k(evs.length, 'eventos registrados')}${k(evs.length - errs, 'correctos')}${k(errs, 'con error')}${k(held, 'certificados retenidos (pago del curso)')}</div>
+    <section class="panel"><h2>Rutas de acceso</h2>${tbl(['Entorno', 'Tope', 'Quién paga', 'Licencia'], routes)}<p class="muted" style="margin-top:10px">Los entornos de ABBLO tienen un tope de nivel; el resultado real se conserva en Levexa. Los estudiantes de Externos reciben su certificado cuando pagan el curso en ABBLO.</p></section>
+    <section class="panel"><h2>Organizaciones y ruta de ABBLO</h2>${tbl(['Organización', 'Estado', 'Entra por', 'App propia'], orgs)}<p class="muted" style="margin-top:10px">«App propia» habilita el ingreso desde la app de inglés de la organización; en ese caso la organización registra a sus estudiantes y les asigna licencia.</p></section>
+    <section class="panel"><h2>Registro de eventos</h2>${tbl(['Fecha', 'Sentido', 'Tipo', 'Entorno', 'Estudiante en ABBLO', 'Resultado', 'Detalle'], log, 'Aún no hay eventos.', ' Entra desde el simulador de ABBLO para generar los primeros.')}</section>
+    <section class="panel"><h2>Catálogo de errores</h2>${tbl(['Código', 'Título', 'Mensaje'], cat)}</section>`;
+}
+
+/* =====================================================================
    15. NAVEGACIÓN, ACCIONES Y ARRANQUE
    ===================================================================== */
 const ROLES = {
-  admin: { label: 'Administrador de la plataforma', nav: [['resumen', 'Resumen'], ['orgs', 'Organizaciones'], ['lotes', 'Lotes y licencias'], ['banco', 'Banco de preguntas'], ['config', 'Configuración del examen'], ['usuarios', 'Usuarios'], ['indep', 'Candidatos independientes'], ['resultados', 'Resultados y certificados']] },
+  admin: { label: 'Administrador de la plataforma', nav: [['resumen', 'Resumen'], ['orgs', 'Organizaciones'], ['lotes', 'Lotes y licencias'], ['banco', 'Banco de preguntas'], ['config', 'Configuración del examen'], ['usuarios', 'Usuarios'], ['indep', 'Candidatos independientes'], ['resultados', 'Resultados y certificados'], ['integracion', 'Integración ABBLO']] },
   org: { label: 'Administrador de organización', nav: [['resumen', 'Resumen'], ['lotes', 'Lotes y licencias'], ['candidatos', 'Candidatos'], ['usuarios', 'Usuarios'], ['resultados', 'Resultados y certificados'], ['compras', 'Historial de compras']] },
   cand: { label: 'Candidato', nav: [['examen', 'Realizar examen'], ['comprar', 'Comprar licencia'], ['compras', 'Historial de compras']] },
   pub: { label: 'Verificador público', nav: [['verificar', 'Verificar certificado']] }
 };
-const VIEWS = { resumen: vResumen, orgs: vOrgs, lotes: vLotes, banco: vBanco, config: vConfig, usuarios: vUsuarios, indep: vIndep, resultados: vResultados, candidatos: vCandidatos, examen: vExamen, comprar: vComprar, compras: vCompras, verificar: vVerificar };
+const VIEWS = { resumen: vResumen, orgs: vOrgs, lotes: vLotes, banco: vBanco, config: vConfig, usuarios: vUsuarios, indep: vIndep, resultados: vResultados, candidatos: vCandidatos, examen: vExamen, comprar: vComprar, compras: vCompras, verificar: vVerificar, integracion: vIntegracion };
 
 const ICONS = Object.fromEntries(Object.entries({
   resumen: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
@@ -2245,6 +2498,7 @@ const ICONS = Object.fromEntries(Object.entries({
   examen: '<path d="M6 4l14 8-14 8z"/>',
   comprar: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11L21 7H6"/>',
   compras: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  integracion: '<path d="M8 7H5a3 3 0 0 0 0 6h3M16 7h3a3 3 0 0 1 0 6h-3M8 10h8"/><path d="M12 14v5M9 19h6"/>',
   verificar: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/>'
 }).map(([k, v]) => [k, '<svg viewBox="0 0 24 24" aria-hidden="true">' + v + '</svg>']));
 function commit() { save(); render(); }
@@ -2255,6 +2509,7 @@ function renderHeader() {
 }
 function render() {
   const a = document.activeElement, aid = a && a.id && a.closest('main') ? a.id : null, ss = a && a.selectionStart, se = a && a.selectionEnd;
+  if (U.ab) { document.body.classList.add('auth'); document.body.classList.remove('focus'); $('#exit-btn').hidden = true; renderHeader(); $('#side').innerHTML = ''; $('#main').innerHTML = vAbblo(); return; }
   document.body.classList.toggle('auth', !S.auth);
   const focus = !!S.auth && S.ui.role === 'cand' && S.ui.view === 'examen' && !U.pay && ['instr', 'run', 'between', 'final'].includes(U.ex.stage);
   document.body.classList.toggle('focus', focus);
@@ -2325,14 +2580,15 @@ const A = {
     }
   },
   fill(d) { U.entry = { code: d.code, doc: d.doc }; render(); },
-  exCancel() { U.ex = { stage: 'entry' }; render(); },
+  exCancel() { if (S.auth && S.auth.abblo) return A.abReturn({ cancel: 1 }); U.ex = { stage: 'entry' }; render(); },
   // Salir sin terminar (útil en la demo): el intento queda interrumpido y se puede reanudar con el mismo código
   async exExit() {
     const ex = U.ex;
     if (!(await confirmDlg({ title: 'Salir del examen', msg: 'Puedes salir ahora sin terminar. Tus respuestas quedan guardadas y podrás reanudarlo con el mismo código de licencia.', ok: 'Salir del examen' }))) return;
     clearInterval(ex.tm);
     if (ex.att && ex.att.status === 'in_progress') { ex.att.status = 'interrupted'; ex.att.interruptions = (ex.att.interruptions || 0) + 1; }
-    save(); U.entry = { code: ex.lic ? ex.lic.code : '', doc: ex.cand ? (ex.cand.docNum || '') : '' }; U.ex = { stage: 'entry' };
+    save(); if (S.auth && S.auth.abblo) return A.abReturn({ cancel: 1 });
+    U.entry = { code: ex.lic ? ex.lic.code : '', doc: ex.cand ? (ex.cand.docNum || '') : '' }; U.ex = { stage: 'entry' };
     toast('Saliste del examen. Puedes reanudarlo con el mismo código.', 'warn'); render();
   },
   exOmit() { answer(null); }, exNext() { beginSkill(U.ex.nextK); }, wrGrade(d) { openWritingGrade(d.att); }, exDone() { U.ex = { stage: 'entry' }; U.entry = { code: '', doc: '' }; render(); },
@@ -2347,6 +2603,19 @@ const A = {
   guestVerify() { login({ role: 'pub', name: 'Visitante', guest: true }); },
   payRetry() { U.pay.stage = 'form'; U.pay.result = null; render(); }, payCancel() { U.pay = null; render(); },
   payDoneIndep() { U.pay = null; S.ui.view = 'comprar'; render(); },
+  // ABBLO: continuar, volver con error, salir a Levexa, devolver el resultado y configurar rutas por organización
+  abGo() { abContinue(); },
+  abBack() { const ab = U.ab, r = abErrorUrl(ab.err, ab.p); abEvent('out', 'session_error', ab.p, true, ab.err.code, 'Se avisa a ABBLO'); U.ab = null; location.href = r.url; },
+  abBackPaid() { const ab = U.ab, r = abPaidUrl(ab.p); abEvent('out', 'exam_result', ab.p, true, '', 'Certificado emitido'); U.ab = null; location.href = r.url; },
+  abExit() { U.ab = null; render(); },
+  abReturn(d) {
+    if (!S.auth || !S.auth.abblo) return;
+    const r = abReturnUrl(d && d.cancel ? 'cancel' : 'result');
+    abEvent('out', r.p.typ, r.p, true, r.p.code || '', r.p.typ === 'exam_result' ? 'Nivel ' + r.p.level + (r.p.capped ? ' (real ' + r.p.level_real + ')' : '') + ', certificado: ' + r.p.certificate : 'Examen no terminado');
+    S.auth = null; U.ex = { stage: 'entry' }; save(); location.href = r.url;
+  },
+  abOrgEnv(d) { orgOf(d.org).abblo_env = d.env || null; commit(); toast('Ruta de ABBLO actualizada.'); },
+  abOwnApp(d) { const o = orgOf(d.org); o.own_app = !o.own_app; commit(); toast(o.own_app ? 'App propia habilitada.' : 'App propia deshabilitada.'); },
 };
 // Un solo escuchador de clics para todas las acciones
 document.addEventListener('click', e => {
@@ -2388,6 +2657,7 @@ new MutationObserver(labelTables).observe(document.body, { childList: true, subt
 (function boot() {
 
   load();
+  abBoot();
   render();
 })();
 </script>

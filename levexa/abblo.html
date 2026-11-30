@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ABBLO · Simulador</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Simulador de ABBLO: la app madre para aprender inglés. Identidad azul para distinguirla de Levexa. */
+:root{
+  --bg:#eef5fc; --surface:#fff; --raise:#f6faff; --border:#d5e3f3; --border-strong:#b7cde6;
+  --text:#10243e; --muted:#58708d; --blue:#0b5cad; --blue-2:#1f7be0; --sky:#e7f3ff; --deep:#0a2a4d;
+  --ok:#1b7a3a; --ok-soft:#e1f7e7; --bad:#c0264f; --bad-soft:#fde4ec; --warn:#8a5a00; --warn-soft:#fff2c7; --info-soft:#e7f3ff;
+  --shadow:0 14px 34px -22px rgba(10,42,77,.55),0 1px 2px rgba(10,42,77,.08);
+  --f-display:'Montserrat','Segoe UI',system-ui,sans-serif; --f-body:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:500 15px/1.55 var(--f-body);min-height:100vh}
+h1,h2,h3{font-family:var(--f-display);margin:0;letter-spacing:-.025em;line-height:1.15;text-wrap:balance}
+h1{font-size:1.7rem;font-weight:800}h2{font-size:1.15rem;font-weight:800;margin-bottom:10px}h3{font-size:1rem;font-weight:700;margin-bottom:6px}
+p{margin:0 0 10px}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:.82em}
+.muted{color:var(--muted)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #8cc7ff;outline-offset:2px;border-radius:10px}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 22px;background:var(--deep);color:#fff}
+.logo{display:flex;align-items:center;gap:10px;font:800 1.3rem var(--f-display);letter-spacing:-.04em}
+.logo i{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#8cc7ff,#1f7be0);display:grid;place-items:center;font-style:normal;color:#fff;font-size:1rem}
+.ribbon{font:800 .62rem var(--f-body);letter-spacing:.12em;text-transform:uppercase;background:#ffd166;color:#4a3300;padding:3px 10px;border-radius:99px}
+.top .sp{flex:1}
+.who{display:flex;align-items:center;gap:10px;font-size:.9rem}
+.who b{display:block;line-height:1.1}.who small{color:#a9c6e6}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;max-width:1180px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 60px max(16px,env(safe-area-inset-left,0px))}
+@media (max-width:980px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:22px;box-shadow:var(--shadow);padding:20px;margin-bottom:16px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--border-strong);background:var(--surface);color:var(--blue);padding:8px 16px;border-radius:14px;font-weight:700;font-size:.9rem;cursor:pointer;min-height:40px;box-shadow:0 3px 0 var(--border-strong);text-decoration:none;transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translateY(-1px)}.btn:active{transform:translateY(3px);box-shadow:none}
+.btn.pri{background:linear-gradient(135deg,#2f8bf0,#0b5cad);border-color:transparent;color:#fff;box-shadow:0 3px 0 #083f78}
+.btn.sm{min-height:32px;padding:3px 12px;font-size:.8rem;border-radius:11px}
+.btn.ghost{background:transparent;border-color:transparent;box-shadow:none;color:#a9c6e6}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tab{border:1px solid var(--border-strong);background:var(--surface);border-radius:99px;padding:6px 16px;font-weight:700;font-size:.86rem;color:var(--muted);cursor:pointer}
+.tab[aria-selected="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+label{display:block;font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+input[type=email],input[type=password],input[type=text],select{width:100%;border:1px solid var(--border-strong);background:var(--raise);border-radius:13px;padding:9px 12px;min-height:42px}
+input:focus,select:focus{outline:none;border-color:var(--blue-2);box-shadow:0 0 0 4px rgba(31,123,224,.18)}
+.field{margin-bottom:12px}
+.notice{border-radius:14px;padding:11px 14px;margin-bottom:12px;font-size:.9rem;font-weight:600;border:1px solid transparent}
+.notice.ok{background:var(--ok-soft);color:var(--ok);border-color:#b9e8c6}
+.notice.bad{background:var(--bad-soft);color:var(--bad);border-color:#f6b8cb}
+.notice.warn{background:var(--warn-soft);color:var(--warn);border-color:#ffe08a}
+.notice.info{background:var(--info-soft);color:var(--blue);border-color:#b7d8f7}
+.accs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.acc{text-align:left;border:1px solid var(--border);background:var(--raise);border-radius:16px;padding:11px 13px;cursor:pointer;display:grid;gap:3px;transition:border-color .15s,transform .12s}
+.acc:hover{border-color:var(--blue-2);transform:translateY(-2px)}
+.acc b{font-size:.92rem}.acc span{font-size:.78rem;color:var(--muted)}
+.acc em{font-style:normal;font-size:.72rem;font-weight:700;border-radius:8px;padding:2px 8px;background:var(--sky);color:var(--blue);justify-self:start}
+.banner{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:linear-gradient(120deg,#0a2a4d,#0b5cad);color:#fff;border-radius:22px;padding:20px 24px;margin-bottom:16px}
+.banner p{margin:0;color:#cfe3f8;max-width:52ch}.banner h2{color:#fff;margin-bottom:4px}
+.banner .btn{background:#ffd166;color:#4a3300;border-color:transparent;box-shadow:0 3px 0 #c99a2a}
+.lvl{display:inline-block;font:800 2.4rem var(--f-display);letter-spacing:-.04em;color:var(--blue)}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;margin:0;font-size:.9rem}
+.kv dt{color:var(--muted);font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding-top:2px}.kv dd{margin:0;overflow-wrap:anywhere}
+pre{background:#0a2a4d;color:#cfe3f8;border-radius:14px;padding:12px 14px;overflow:auto;font:.78rem/1.5 'IBM Plex Mono',monospace;margin:8px 0 0;max-height:280px}
+.sim h2{display:flex;align-items:center;gap:8px}
+.row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.sw:last-of-type{border-bottom:0}
+.sw span small{display:block;color:var(--muted);font-weight:500}
+.tg{position:relative;width:44px;height:26px;border-radius:99px;border:0;background:#b7cde6;cursor:pointer;flex:none;transition:background .2s}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.tg[aria-checked="true"]{background:var(--ok)}.tg[aria-checked="true"]::after{transform:translateX(18px)}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:.8rem;max-height:240px;overflow:auto}
+.log li{border-left:3px solid var(--border-strong);padding:2px 0 2px 9px}
+.log li.out{border-color:var(--blue-2)}.log li.in{border-color:#1b7a3a}.log li.err{border-color:var(--bad)}
+.log time{color:var(--muted);font-size:.72rem;display:block}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,160%);background:var(--deep);color:#fff;border-radius:14px;padding:10px 18px;font-weight:700;z-index:50;transition:transform .3s;max-width:calc(100vw - 32px);text-align:center}
+.toast.show{transform:translate(-50%,0)}
+@media (max-width:560px){.kv{grid-template-columns:1fr}.top{padding:10px 16px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo"><i aria-hidden="true">A</i>ABBLO</div><span class="ribbon">Simulador</span>
+  <span class="sp"></span>
+  <div class="who" id="who" hidden></div>
+</header>
+<div class="wrap">
+  <main id="main" tabindex="-1"></main>
+  <aside id="side" aria-label="Panel de simulación"></aside>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  'use strict';
+  /* ---------- Contrato de integración (el mismo que usa Levexa) ---------- */
+  const SECRET = 'abblo<>levexa·demo·2026';
+  const hash = str => { let h1 = 0x811c9dc5, h2 = 5381; for (const ch of str) { const c = ch.charCodeAt(0); h1 ^= c; h1 = Math.imul(h1, 16777619) >>> 0; h2 = ((h2 << 5) + h2 + c) >>> 0; } return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0'); };
+  const b64 = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const unb64 = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))));
+  const sign = p => hash(SECRET + '|' + JSON.stringify(p));
+  const LEVELS = ['Pre-A1', 'A1', 'A2', 'B1', 'B2', 'C1'];
+
+  /* ---------- Entornos y cuentas de ejemplo ---------- */
+  const ENVS = {
+    ies: { label: 'ABBLO IES', cap: 'B1', cred: 'Credenciales institucionales (LDAP)', pays: 'La universidad, por lotes de licencias', ldap: true, intro: 'Estudiantes de instituciones de educación superior. El nivel máximo en este entorno es B1.' },
+    colegios: { label: 'ABBLO Colegios', cap: 'B1', cred: 'Credenciales institucionales (LDAP, por confirmar)', pays: 'El colegio, por lotes de licencias', ldap: true, intro: 'Estudiantes de colegios. El nivel máximo en este entorno es B1.' },
+    externos: { label: 'ABBLO Externos', cap: 'C1', cred: 'Cuenta propia de ABBLO', pays: 'El estudiante: el curso se paga en ABBLO', ldap: false, intro: 'Estudiantes independientes. Ven su resultado, pero el certificado llega cuando pagan el curso.' },
+    org: { label: 'App de la organización', cap: 'C1', cred: 'Sesión de la app de inglés de la organización', pays: 'La organización, por lotes de licencias', ldap: false, intro: 'Una app de inglés propia de una organización que usa Levexa. Simula la ruta 5B.' }
+  };
+  const P = 'Demo1234';
+  const ACC = [
+    { id: 'ab-1001', env: 'ies', name: 'Sofía', last_name: 'Ramírez Díaz', email: 's.ramirez@una.edu.co', doc_type: 'CC', doc: '1055123401', inst: 'UNA', sinu: null, local: true, tag: 'Estudiante nuevo', note: 'Levexa la registra y le reserva una licencia del lote.' },
+    { id: 'ab-1002', env: 'ies', name: 'Andrés', last_name: 'Mejía Lara', email: 'a.mejia@una.edu.co', doc_type: 'CC', doc: '1055123402', inst: 'UNA', sinu: 'A2', local: true, tag: 'Ya tiene nivel', note: 'SINU ya le asignó A2: sigue en ABBLO, sin banner.' },
+    { id: 'ab-1003', env: 'ies', name: 'Carlos', last_name: 'Cárdenas Ramírez', email: 'c.cardenas@una.edu.co', doc_type: 'CC', doc: '1000223757', inst: 'UNA', sinu: null, local: true, tag: 'Licencia ya asignada', note: 'Su universidad ya le asignó una licencia: Levexa la reutiliza.' },
+    { id: 'ab-1004', env: 'ies', name: 'Ana', last_name: 'Gómez Martínez', email: 'a.gomez@una.edu.co', doc_type: 'CC', doc: '1000200000', inst: 'UNA', sinu: null, local: true, tag: 'Ya presentó el examen', note: 'Levexa muestra su resultado y lo reenvía a ABBLO.' },
+    { id: 'ab-1005', env: 'ies', name: 'Camila', last_name: 'Martínez Molina', email: 'c.martinez@una.edu.co', doc_type: 'CC', doc: '1000263352', inst: 'UNA', sinu: null, local: true, tag: 'Cuenta inactiva en Levexa', note: 'Levexa rechaza la sesión porque su cuenta está inactiva.' },
+    { id: 'ab-1006', env: 'ies', name: 'Julián', last_name: 'Pardo Reyes', email: 'j.pardo@una.edu.co', doc_type: 'CC', doc: '1055123409', inst: 'UNA', sinu: null, local: false, tag: 'Sin copia local', note: 'Si LDAP está caído no puede entrar: ABBLO no tiene respaldo suyo.' },
+    { id: 'ab-1007', env: 'ies', name: 'Mónica', last_name: 'Ruiz Peña', email: 'm.ruiz@ucd.edu.co', doc_type: 'CC', doc: '1055123410', inst: 'UCD', sinu: null, local: true, tag: 'Lote vencido', note: 'Su universidad solo tiene licencias vencidas.' },
+    { id: 'ab-1008', env: 'ies', name: 'Marta', last_name: 'Quintero Sosa', email: 'm.quintero@usl.edu.co', doc_type: 'CC', doc: '1055123411', inst: 'USL', sinu: null, local: true, tag: 'Sin licencias', note: 'Su universidad no tiene lotes de licencias.' },
+    { id: 'ab-1009', env: 'ies', name: 'Pedro', last_name: 'León Gil', email: 'p.leon@uin.edu.co', doc_type: 'CC', doc: '1055123412', inst: 'UIN', sinu: null, local: true, tag: 'Institución inactiva', note: 'La institución está inactiva en Levexa.' },
+    { id: 'ab-1010', env: 'ies', name: 'Ricardo', last_name: 'Salas Mora', email: 'r.salas@uxx.edu.co', doc_type: 'CC', doc: '1055123413', inst: 'UXX', sinu: null, local: true, tag: 'Institución desconocida', note: 'Levexa no tiene registrada esa institución.' },
+    { id: 'ab-2001', env: 'colegios', name: 'Lucía', last_name: 'Fernández Cruz', email: 'lucia.fernandez@horizonte.edu.co', doc_type: 'TI', doc: '1103456701', inst: 'CHB', sinu: null, local: true, tag: 'Estudiante nuevo', note: 'Levexa le reserva una licencia del lote del colegio.' },
+    { id: 'ab-2002', env: 'colegios', name: 'Samuel', last_name: 'Cruz Vega', email: 'samuel.cruz@horizonte.edu.co', doc_type: 'TI', doc: '1103456702', inst: 'CHB', sinu: 'B1', local: true, tag: 'Ya tiene nivel', note: 'Ya tiene B1 asignado: sigue en ABBLO.' },
+    { id: 'ab-3001', env: 'externos', name: 'Valentina', last_name: 'Ortiz Pinto', email: 'valentina.ortiz@correo.com', doc_type: 'CC', doc: '1020304050', inst: '', sinu: null, local: false, tag: 'Estudiante externo', note: 'Ve su nivel; el certificado espera el pago del curso.' },
+    { id: 'ab-3002', env: 'externos', name: 'Tomás', last_name: 'Villamizar', email: 'tomas.villamizar@ejemplo.com', doc_type: 'CC', doc: '1020304051', inst: '', sinu: null, local: false, tag: 'Correo ya registrado', note: 'Ya tiene cuenta directa de Levexa con ese correo.' },
+    { id: 'ab-3003', env: 'externos', name: 'Diego', last_name: 'Ruiz Mora', email: 'diego.ruiz@correo.com', doc_type: 'CE', doc: '9988776', inst: '', sinu: null, local: false, tag: 'Estudiante externo', note: 'Otro estudiante externo para repetir el flujo.' },
+    { id: 'ab-4001', env: 'org', name: 'María', last_name: 'Ramírez Pérez', email: 'maria@app.una.edu.co', doc_type: 'CC', doc: '1000215838', inst: 'UNA', sinu: null, local: false, tag: 'Licencia asignada', note: 'La organización le asignó licencia: entra directo al examen.' },
+    { id: 'ab-4002', env: 'org', name: 'Valentina', last_name: 'Torres Rojas', email: 'valentina@app.una.edu.co', doc_type: 'CC', doc: '1000247514', inst: 'UNA', sinu: null, local: false, tag: 'Sin licencia asignada', note: 'Está registrada, pero nadie le asignó licencia.' },
+    { id: 'ab-4003', env: 'org', name: 'Paula', last_name: 'Navarro Suárez', email: 'paula@app.upp.edu.co', doc_type: 'CC', doc: '1000310866', inst: 'UPP', sinu: null, local: false, tag: 'Licencia revocada', note: 'Su licencia fue revocada por la organización.' },
+    { id: 'ab-4004', env: 'org', name: 'Laura', last_name: 'Suárez Cárdenas', email: 'laura@app.itm.edu.co', doc_type: 'CC', doc: '1000397975', inst: 'ITM', sinu: null, local: false, tag: 'Licencia vencida', note: 'Su licencia venció antes de usarla.' },
+    { id: 'ab-4005', env: 'org', name: 'Nadia', last_name: 'Peña Ortiz', email: 'nadia@app.una.edu.co', doc_type: 'CC', doc: '1099999999', inst: 'UNA', sinu: null, local: false, tag: 'No registrada en Levexa', note: 'La organización aún no la dio de alta en Levexa.' }
+  ];
+  const COURSE_PRICE = 450000;
+
+  /* ---------- Estado ---------- */
+  const KEY = 'abblo_sim_v1';
+  let S = { env: 'ies', user: null, ldap: true, ttl: 300, badSig: false, url: 'index.html', levels: {}, paid: {}, log: [] };
+  try { const r = localStorage.getItem(KEY); if (r) S = Object.assign(S, JSON.parse(r)); } catch (e) { /* sin almacenamiento */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* demo en memoria */ } };
+  let flash = null; // mensaje de la última vuelta desde Levexa
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const acc = id => ACC.find(a => a.id === id);
+  const me = () => S.user ? acc(S.user.id) : null;
+  const fmtT = ms => new Date(ms).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const money = n => '$ ' + n.toLocaleString('es-CO');
+  let tt; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2800); };
+  const log = (dir, text) => { S.log.unshift({ dir, text, at: Date.now() }); S.log = S.log.slice(0, 30); save(); };
+
+  /* ---------- Objetos que viajan a Levexa ---------- */
+  function sessionPayload(a, via) {
+    const now = Date.now(), exp = S.ttl === 0 ? now - 60000 : now + S.ttl * 1000;
+    const p = { v: 1, iss: 'abblo', aud: 'levexa', typ: 'session', env: a.env, sub: a.id, name: a.name, last_name: a.last_name, email: a.email, doc_type: a.doc_type, doc: a.doc, institution: a.inst || null, via, iat: now, exp, return: 'abblo.html' };
+    return p;
+  }
+  const envelope = p => ({ p, s: S.badSig ? (sign(p)[0] === '0' ? '1' : '0') + sign(p).slice(1) : sign(p) });
+  const toLevexa = p => S.url.replace(/#.*$/, '') + '#abblo=' + b64(envelope(p));
+
+  /* ---------- Vistas ---------- */
+  function vLogin() {
+    const e = ENVS[S.env], list = ACC.filter(a => a.env === S.env);
+    return `<h1>Ingresa a tu ruta de inglés</h1><p class="muted" style="margin:6px 0 16px">Simulador de la app madre. Elige un entorno y una cuenta de ejemplo.</p>
+    <div class="tabs" role="tablist" aria-label="Entorno de ABBLO">${Object.entries(ENVS).map(([k, v]) => `<button class="tab" role="tab" aria-selected="${S.env === k}" data-act="env" data-k="${k}">${esc(v.label)}</button>`).join('')}</div>
+    <section class="card"><h2>${esc(e.label)} <span class="mono" style="font-weight:500;color:var(--muted)">· hasta ${e.cap}</span></h2><p>${esc(e.intro)}</p>
+      <dl class="kv"><dt>Credenciales</dt><dd>${esc(e.cred)}</dd><dt>Quién paga</dt><dd>${esc(e.pays)}</dd></dl></section>
+    <section class="card"><h2>Cuentas de ejemplo</h2><p class="muted">Pulsa una para rellenar el formulario. Cada una prueba un caso distinto.</p>
+      <div class="accs">${list.map(a => `<button type="button" class="acc" data-act="fill" data-id="${a.id}"><b>${esc(a.name)} ${esc(a.last_name)}</b><span>${esc(a.email)}</span><em>${esc(a.tag)}</em><span>${esc(a.note)}</span></button>`).join('')}</div></section>
+    <section class="card"><form data-form="login" novalidate><div class="notice bad" id="e-form" role="alert" hidden></div>
+      <div class="field"><label for="f-email">Correo</label><input id="f-email" name="email" type="email" autocomplete="username"></div>
+      <div class="field"><label for="f-pass">Contraseña</label><input id="f-pass" name="pass" type="password" autocomplete="current-password"></div>
+      <button class="btn pri" type="submit">Ingresar</button> <span class="muted" style="margin-left:8px">Contraseña de ejemplo: <span class="mono">${P}</span></span></form></section>`;
+  }
+  function vHome() {
+    const a = me(), e = ENVS[a.env], lv = S.levels[a.id], level = lv ? lv.level : a.sinu;
+    let html = '';
+    if (flash) html += `<div class="notice ${flash.kind}" role="status"><b>${esc(flash.title)}</b><br>${esc(flash.text)}</div>`;
+    if (S.sessionNote) html += `<div class="notice info" role="status">${esc(S.sessionNote)}</div>`;
+    html += `<h1>Hola, ${esc(a.name)}</h1><p class="muted" style="margin:6px 0 16px">${esc(e.label)}${a.inst ? ' · ' + esc(a.inst) : ''} · tope de nivel ${e.cap}</p>`;
+    if (!level) html += `<div class="banner"><div><h2>Falta tu nivel de inglés</h2><p>Para ubicarte en el curso correcto presenta el examen de clasificación de Levexa. Entras con tu sesión de ABBLO, sin volver a iniciar sesión.</p></div><button class="btn" data-act="go">Ir a Levexa</button></div>`;
+    html += `<section class="card"><h2>Mi nivel</h2>`;
+    if (level) html += `<div class="lvl">${esc(level)}</div><p class="muted">${lv ? `Registrado desde Levexa${lv.capped ? ` (tu nivel real es ${esc(lv.real)}; este entorno llega hasta ${e.cap})` : ''}.` : 'Asignado por el sistema académico (SINU). No necesitas el examen.'}</p>`;
+    else html += `<p class="muted">Aún sin nivel. Cuando termines el examen en Levexa, aquí verás tu nivel.</p>`;
+    if (lv && a.env === 'externos') html += `<p><b>Certificado:</b> ${lv.cert === 'issued' ? '<span class="notice ok" style="display:inline-block;margin:0;padding:3px 10px">Emitido por Levexa</span>' : S.paid[a.id] ? 'pago recibido; abre Levexa para recoger tu certificado.' : 'se emite cuando pagues el curso.'}</p>`;
+    html += `</section>`;
+    if (lv && a.env === 'externos') html += `<section class="card"><h2>Curso de inglés ${esc(lv.level)}</h2><p>Continúa tu ruta con el curso de tu nivel.</p><p><b>${money(COURSE_PRICE)}</b></p>${S.paid[a.id] ? '<div class="notice ok">Pagaste el curso. Levexa ya fue notificado.</div><button class="btn" data-act="paid">Reenviar confirmación a Levexa</button>' : '<button class="btn pri" data-act="pay">Pagar curso</button>'}</section>`;
+    const p = sessionPayload(a, S.user.via);
+    html += `<section class="card"><h2>Objeto de autenticación</h2><p class="muted">Esto es lo que ABBLO entrega a Levexa al pulsar el botón del banner. Vive ${S.ttl === 0 ? 'cero segundos (ya vencido, para probar el rechazo)' : S.ttl + ' segundos'}${S.badSig ? ' y viaja con la firma alterada' : ''}.</p><pre>${esc(JSON.stringify(Object.assign({}, p, { iat: fmtT(p.iat), exp: fmtT(p.exp) }), null, 2))}</pre></section>`;
+    return html;
+  }
+  function vSide() {
+    return `<section class="card sim"><h2>Panel de simulación</h2>
+      <div class="sw"><span>LDAP · SINU disponible<small>Si cae, entran quienes tienen copia local.</small></span><button class="tg" role="switch" aria-checked="${S.ldap}" aria-label="LDAP disponible" data-act="ldap"></button></div>
+      <div class="sw"><span>Firma del objeto<small>Alterada: Levexa debe rechazarla.</small></span><button class="tg" role="switch" aria-checked="${!S.badSig}" aria-label="Firma válida" data-act="sig"></button></div>
+      <div class="field" style="margin-top:10px"><label for="s-ttl">Vigencia del objeto</label><select id="s-ttl" data-act="ttl"><option value="300"${S.ttl === 300 ? ' selected' : ''}>5 minutos</option><option value="20"${S.ttl === 20 ? ' selected' : ''}>20 segundos</option><option value="0"${S.ttl === 0 ? ' selected' : ''}>Ya vencido</option></select></div>
+      <div class="field"><label for="s-url">Dirección de Levexa</label><input id="s-url" type="text" value="${esc(S.url)}" data-act="url"></div>
+      <div class="row2"><a class="btn sm" href="${esc(S.url.replace(/#.*$/, ''))}">Abrir Levexa</a><button class="btn sm" data-act="reset">Reiniciar simulador</button></div></section>
+    <section class="card"><h2>Mensajes</h2>${S.log.length ? `<ul class="log">${S.log.map(l => `<li class="${l.dir}"><time>${fmtT(l.at)}</time>${esc(l.text)}</li>`).join('')}</ul>` : '<p class="muted">Aquí verás lo que ABBLO envía y recibe.</p>'}</section>`;
+  }
+  function render() {
+    const a = me(), w = $('#who');
+    w.hidden = !a;
+    if (a) w.innerHTML = `<span><b>${esc(a.name)} ${esc(a.last_name)}</b><small>${esc(ENVS[a.env].label)}</small></span><button class="btn sm ghost" data-act="out">Salir</button>`;
+    $('#main').innerHTML = a ? vHome() : vLogin();
+    $('#side').innerHTML = vSide();
+  }
+
+  /* ---------- Acciones ---------- */
+  function login(f) {
+    const v = Object.fromEntries(new FormData(f)), email = (v.email || '').trim().toLowerCase(), g = $('#e-form', f);
+    const fail = m => { g.textContent = m; g.hidden = false; };
+    const a = ACC.find(x => x.env === S.env && x.email.toLowerCase() === email);
+    if (!email || !v.pass) return fail('Ingresa tu correo y tu contraseña.');
+    if (!a || v.pass !== P) return fail('Correo o contraseña incorrectos.');
+    let via = 'abblo';
+    if (ENVS[a.env].ldap) {
+      if (S.ldap) via = 'ldap';
+      else if (a.local) { via = 'local'; S.sessionNote = 'LDAP no respondió: entraste con la credencial local de respaldo que ABBLO guarda de ti.'; }
+      else return fail('No pudimos validar tu identidad: el directorio institucional no responde y no tienes credencial local de respaldo.');
+    }
+    if (via !== 'local') S.sessionNote = null;
+    S.user = { id: a.id, via }; flash = null; log('in', `Sesión iniciada: ${a.name} ${a.last_name} (${ENVS[a.env].label}, ${via === 'ldap' ? 'LDAP' : via === 'local' ? 'credencial local' : 'cuenta ABBLO'})`); save(); render();
+  }
+  const A = {
+    env(d) { S.env = d.k; save(); render(); },
+    fill(d) { const a = acc(d.id); $('#f-email').value = a.email; $('#f-pass').value = P; $('#f-pass').focus(); },
+    out() { S.user = null; S.sessionNote = null; flash = null; save(); render(); },
+    ldap() { S.ldap = !S.ldap; save(); render(); toast(S.ldap ? 'LDAP disponible' : 'LDAP caído: solo entran quienes tienen copia local'); },
+    sig() { S.badSig = !S.badSig; save(); render(); toast(S.badSig ? 'La próxima sesión viajará con firma alterada' : 'Firma válida'); },
+    go() { const a = me(), p = sessionPayload(a, S.user.via); log('out', `→ Levexa: sesión de ${a.name} (${ENVS[a.env].label})${S.ttl === 0 ? ' ya vencida' : ''}${S.badSig ? ' con firma alterada' : ''}`); save(); location.href = toLevexa(p); },
+    pay() { const a = me(); S.paid[a.id] = true; save(); A.paid(); },
+    paid() {
+      const a = me(), now = Date.now(), p = { v: 1, iss: 'abblo', aud: 'levexa', typ: 'course_paid', env: a.env, sub: a.id, course: S.levels[a.id] ? S.levels[a.id].level : '', ref: 'PAGO-' + a.id.slice(-4) + '-' + String(now).slice(-5), amount: COURSE_PRICE, paid_at: now, iat: now, exp: S.ttl === 0 ? now - 60000 : now + S.ttl * 1000, return: 'abblo.html' };
+      log('out', `→ Levexa: curso pagado (${p.ref})`); save(); location.href = toLevexa(p);
+    },
+    reset() { try { localStorage.removeItem(KEY); } catch (e) { /* nada */ } location.href = location.pathname; }
+  };
+  document.addEventListener('click', e => { const t = e.target.closest('[data-act]'); if (!t || t.tagName === 'SELECT' || t.tagName === 'INPUT') return; const fn = A[t.dataset.act]; if (fn) fn(t.dataset); });
+  document.addEventListener('change', e => { const t = e.target; if (t.dataset.act === 'ttl') { S.ttl = +t.value; save(); render(); } if (t.dataset.act === 'url') { S.url = t.value.trim() || 'index.html'; save(); } });
+  document.addEventListener('submit', e => { const f = e.target.closest('form[data-form=login]'); if (f) { e.preventDefault(); login(f); } });
+
+  /* ---------- Lo que vuelve de Levexa ---------- */
+  function fromLevexa() {
+    const m = /^#levexa=([\w-]+)/.exec(location.hash); if (!m) return;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+    let env; try { env = unb64(m[1]); } catch (e) { flash = { kind: 'bad', title: 'Mensaje de Levexa ilegible', text: 'ABBLO no pudo leer lo que envió Levexa.' }; log('err', '← Levexa: mensaje ilegible'); return; }
+    const p = env && env.p;
+    if (!p || env.s !== sign(p) || p.iss !== 'levexa' || p.aud !== 'abblo') { flash = { kind: 'bad', title: 'Mensaje de Levexa no válido', text: 'La firma no coincide. ABBLO no registró nada.' }; log('err', '← Levexa: firma inválida, ignorado'); return; }
+    const a = acc(p.sub); if (a && !S.user) { S.user = { id: a.id, via: 'abblo' }; S.env = a.env; }
+    if (p.typ === 'exam_result') {
+      S.levels[p.sub] = { level: p.level, real: p.level_real, capped: !!p.capped, score: p.score, cert: p.certificate, at: p.iat };
+      log('in', `← Levexa: resultado de ${a ? a.name : p.sub}: ${p.level}${p.capped ? ` (real ${p.level_real})` : ''}, certificado ${p.certificate}`);
+      flash = { kind: 'ok', title: `Levexa registró tu nivel: ${p.level}`, text: p.certificate === 'issued' ? 'Tu certificado ya fue emitido por Levexa.' : p.certificate === 'pending_course_payment' ? 'Tu certificado se emitirá cuando pagues el curso.' : 'Ya quedaste ubicado en tu ruta.' };
+    } else if (p.typ === 'session_error') {
+      log('err', `← Levexa: no abrió el examen (${p.code})`);
+      flash = { kind: p.code === 'CANCELLED' ? 'info' : 'bad', title: p.title || 'Levexa no pudo abrir el examen', text: (p.message || '') + (p.hint ? ' ' + p.hint : '') };
+    }
+    save();
+  }
+  fromLevexa(); render();
+})();
+</script>
+</body>
+</html>
