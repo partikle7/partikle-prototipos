@@ -1,0 +1,831 @@
+{
+  "name": "Catálogo de errores de la API de Levexa",
+  "version": "1.0.0",
+  "generated": "2026-12-04",
+  "language": "es",
+  "notes": [
+    "La clave de cada error es la pareja (module, code): EMAIL_TAKEN, USER_INACTIVE y NIT_TAKEN se repiten en varios módulos con textos distintos.",
+    "Los errores del módulo 12 (ABBLO) se devuelven con HTTP 200 dentro de outcome.error en POST /integrations/abblo/sessions, para que el front muestre los pasos; confirm responde 409 con el mismo código.",
+    "Los mensajes con {llave} llevan valores que completa el back (por ejemplo {fecha}, {org}, {n}, {m}).",
+    "Las filas con HTTP 200 o 202 son avisos, no errores."
+  ],
+  "error_body": {
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "Revisa los campos marcados.",
+      "fields": {
+        "campo": "Mensaje del campo"
+      }
+    }
+  },
+  "errors": [
+    {
+      "module": "00",
+      "module_name": "Convenciones generales",
+      "code": "AUTH_REQUIRED",
+      "http": 401,
+      "message": "Tu sesión expiró. Ingresa de nuevo.",
+      "when": "Falta el token o venció"
+    },
+    {
+      "module": "00",
+      "module_name": "Convenciones generales",
+      "code": "FORBIDDEN",
+      "http": 403,
+      "message": "No tienes permiso para esta acción.",
+      "when": "El rol no tiene el permiso del endpoint"
+    },
+    {
+      "module": "00",
+      "module_name": "Convenciones generales",
+      "code": "NOT_FOUND",
+      "http": 404,
+      "message": "No encontramos lo que buscas.",
+      "when": "El recurso no existe o es de otra organización"
+    },
+    {
+      "module": "00",
+      "module_name": "Convenciones generales",
+      "code": "VALIDATION_ERROR",
+      "http": 422,
+      "message": "Revisa los campos marcados.",
+      "when": "Falla de validación; el detalle va en fields"
+    },
+    {
+      "module": "00",
+      "module_name": "Convenciones generales",
+      "code": "CONFLICT",
+      "http": 409,
+      "message": "La acción no se puede completar por el estado actual.",
+      "when": "Regla de negocio sin código propio"
+    },
+    {
+      "module": "00",
+      "module_name": "Convenciones generales",
+      "code": "RATE_LIMITED",
+      "http": 429,
+      "message": "Hiciste demasiados intentos. Espera un momento.",
+      "when": "Límite de intentos (login, código de licencia)"
+    },
+    {
+      "module": "00",
+      "module_name": "Convenciones generales",
+      "code": "SERVER_ERROR",
+      "http": 500,
+      "message": "Algo salió mal de nuestro lado. Inténtalo de nuevo.",
+      "when": "Error no controlado"
+    },
+    {
+      "module": "01",
+      "module_name": "Autenticación y cuentas",
+      "code": "AUTH_INVALID_CREDENTIALS",
+      "http": 401,
+      "message": "Correo o contraseña incorrectos.",
+      "when": "Correo inexistente o contraseña errónea (mismo mensaje para ambos)"
+    },
+    {
+      "module": "01",
+      "module_name": "Autenticación y cuentas",
+      "code": "USER_INACTIVE",
+      "http": 403,
+      "message": "Tu cuenta está inactiva. Comunícate con soporte.",
+      "when": "El usuario está inactivo"
+    },
+    {
+      "module": "01",
+      "module_name": "Autenticación y cuentas",
+      "code": "ORG_INACTIVE",
+      "http": 403,
+      "message": "La organización de esta cuenta no está activa. Comunícate con soporte.",
+      "when": "La organización del perfil está inactiva"
+    },
+    {
+      "module": "01",
+      "module_name": "Autenticación y cuentas",
+      "code": "AUTH_ABBLO_ONLY",
+      "http": 403,
+      "message": "Esta cuenta entra desde ABBLO: no tiene contraseña en Levexa. Ingresa desde tu app de ABBLO.",
+      "when": "auth_provider = abblo"
+    },
+    {
+      "module": "01",
+      "module_name": "Autenticación y cuentas",
+      "code": "EMAIL_TAKEN",
+      "http": 409,
+      "message": "Ya existe una cuenta con ese correo. Ingresa o usa otro.",
+      "when": "Registro con correo repetido"
+    },
+    {
+      "module": "01",
+      "module_name": "Autenticación y cuentas",
+      "code": "DOCUMENT_TAKEN",
+      "http": 409,
+      "message": "Ya existe un candidato independiente con ese documento.",
+      "when": "Registro de candidato independiente"
+    },
+    {
+      "module": "01",
+      "module_name": "Autenticación y cuentas",
+      "code": "NIT_TAKEN",
+      "http": 409,
+      "message": "Ya existe una organización con ese NIT.",
+      "when": "Registro de organización"
+    },
+    {
+      "module": "01",
+      "module_name": "Autenticación y cuentas",
+      "code": "RESET_TOKEN_INVALID",
+      "http": 400,
+      "message": "El enlace venció o ya fue usado. Pide uno nuevo.",
+      "when": "Restablecer contraseña con token inválido"
+    },
+    {
+      "module": "03",
+      "module_name": "Organizaciones",
+      "code": "NIT_TAKEN",
+      "http": 409,
+      "message": "Ya existe una organización con ese NIT.",
+      "when": "Crear o editar con un NIT repetido"
+    },
+    {
+      "module": "03",
+      "module_name": "Organizaciones",
+      "code": "ORG_CODE_TAKEN",
+      "http": 409,
+      "message": "Ya existe una organización con ese código.",
+      "when": "Código repetido"
+    },
+    {
+      "module": "03",
+      "module_name": "Organizaciones",
+      "code": "ORG_NOT_FOUND",
+      "http": 404,
+      "message": "No encontramos esa organización.",
+      "when": "Id inexistente"
+    },
+    {
+      "module": "03",
+      "module_name": "Organizaciones",
+      "code": "CONTACT_NOT_FOUND",
+      "http": 404,
+      "message": "No encontramos ese contacto.",
+      "when": "Contacto inexistente o de otra organización"
+    },
+    {
+      "module": "03",
+      "module_name": "Organizaciones",
+      "code": "INVALID_ABBLO_ENV",
+      "http": 422,
+      "message": "La ruta de ABBLO debe ser IES, Colegios o ninguna.",
+      "when": "abblo_env fuera de los valores permitidos"
+    },
+    {
+      "module": "04",
+      "module_name": "Lotes y licencias",
+      "code": "LICENSE_NOT_OPERABLE",
+      "http": 409,
+      "message": "La licencia no admite acciones (vencida, consumida, de lote inactivo o de compra individual).",
+      "when": "Acción sobre una licencia que no se puede operar"
+    },
+    {
+      "module": "04",
+      "module_name": "Lotes y licencias",
+      "code": "LICENSE_BAD_STATE",
+      "http": 409,
+      "message": "Esta acción no aplica al estado actual de la licencia.",
+      "when": "Por ejemplo, revocar una disponible"
+    },
+    {
+      "module": "04",
+      "module_name": "Lotes y licencias",
+      "code": "CANDIDATE_INVALID",
+      "http": 409,
+      "message": "El candidato no es válido para esta organización.",
+      "when": "Candidato inactivo, de otra organización o inexistente"
+    },
+    {
+      "module": "04",
+      "module_name": "Lotes y licencias",
+      "code": "BULK_NO_SELECTION",
+      "http": 422,
+      "message": "Marca al menos un candidato.",
+      "when": "Asignación masiva con user_ids vacío"
+    },
+    {
+      "module": "04",
+      "module_name": "Lotes y licencias",
+      "code": "BULK_EXCEEDS_STOCK",
+      "http": 409,
+      "message": "Seleccionaste {n} candidatos pero solo hay {m} licencias disponibles.",
+      "when": "Más candidatos que licencias libres"
+    },
+    {
+      "module": "04",
+      "module_name": "Lotes y licencias",
+      "code": "ORG_INACTIVE_OPERATION",
+      "http": 409,
+      "message": "La organización está inactiva: no se pueden crear lotes ni asignar licencias.",
+      "when": "Operar sobre una organización inactiva"
+    },
+    {
+      "module": "04",
+      "module_name": "Lotes y licencias",
+      "code": "BATCH_NOT_FOUND",
+      "http": 404,
+      "message": "No encontramos ese lote.",
+      "when": "Id inexistente o de otra organización"
+    },
+    {
+      "module": "05",
+      "module_name": "Candidatos",
+      "code": "EMAIL_TAKEN",
+      "http": 409,
+      "message": "Ya existe un usuario con ese correo.",
+      "when": "Correo repetido al crear o editar"
+    },
+    {
+      "module": "05",
+      "module_name": "Candidatos",
+      "code": "CANDIDATE_DOCUMENT_TAKEN",
+      "http": 409,
+      "message": "Ya existe un candidato con ese documento en esta organización.",
+      "when": "Documento repetido"
+    },
+    {
+      "module": "05",
+      "module_name": "Candidatos",
+      "code": "CANDIDATE_HAS_ACTIVITY",
+      "http": 409,
+      "message": "Tiene licencias, intentos o compras: márcalo como inactivo en lugar de eliminarlo.",
+      "when": "DELETE de un candidato con historial"
+    },
+    {
+      "module": "05",
+      "module_name": "Candidatos",
+      "code": "CANDIDATE_NOT_FOUND",
+      "http": 404,
+      "message": "No encontramos a ese candidato.",
+      "when": "Id inexistente o de otra organización"
+    },
+    {
+      "module": "05",
+      "module_name": "Candidatos",
+      "code": "IMPORT_EMPTY",
+      "http": 422,
+      "message": "Pega al menos una línea de datos.",
+      "when": "Archivo de importación sin filas"
+    },
+    {
+      "module": "05",
+      "module_name": "Candidatos",
+      "code": "IMPORT_BAD_FILE",
+      "http": 422,
+      "message": "No se pudo leer el archivo. Usa .xlsx, .xls o .csv.",
+      "when": "Formato no soportado o archivo dañado"
+    },
+    {
+      "module": "06",
+      "module_name": "Usuarios",
+      "code": "EMAIL_TAKEN",
+      "http": 409,
+      "message": "Ya existe un usuario con ese correo.",
+      "when": "Correo repetido"
+    },
+    {
+      "module": "06",
+      "module_name": "Usuarios",
+      "code": "ROLE_REQUIRES_ORG",
+      "http": 422,
+      "message": "Este rol requiere una organización.",
+      "when": "org_admin o coordinator sin organización"
+    },
+    {
+      "module": "06",
+      "module_name": "Usuarios",
+      "code": "ROLE_NOT_ALLOWED",
+      "http": 403,
+      "message": "No puedes asignar ese rol.",
+      "when": "Un org_admin intenta crear un super_admin"
+    },
+    {
+      "module": "06",
+      "module_name": "Usuarios",
+      "code": "SELF_DELETE",
+      "http": 409,
+      "message": "No puedes eliminar tu propio usuario.",
+      "when": "DELETE sobre uno mismo"
+    },
+    {
+      "module": "06",
+      "module_name": "Usuarios",
+      "code": "SELF_CHANGE",
+      "http": 409,
+      "message": "No puedes cambiar tu propio rol ni tu estado.",
+      "when": "PATCH sobre uno mismo"
+    },
+    {
+      "module": "06",
+      "module_name": "Usuarios",
+      "code": "LAST_SUPER_ADMIN",
+      "http": 409,
+      "message": "Debe quedar al menos un administrador de plataforma activo.",
+      "when": "Inactivar o eliminar al último super_admin"
+    },
+    {
+      "module": "06",
+      "module_name": "Usuarios",
+      "code": "USER_HAS_ACTIVITY",
+      "http": 409,
+      "message": "Este usuario tiene acciones registradas: márcalo como inactivo en lugar de eliminarlo.",
+      "when": "Borrado de un usuario con historial"
+    },
+    {
+      "module": "06",
+      "module_name": "Usuarios",
+      "code": "USER_NOT_FOUND",
+      "http": 404,
+      "message": "No encontramos a ese usuario.",
+      "when": "Id inexistente o de otra organización"
+    },
+    {
+      "module": "07",
+      "module_name": "Banco de preguntas",
+      "code": "QUESTION_NOT_FOUND",
+      "http": 404,
+      "message": "No encontramos ese ítem.",
+      "when": "Id inexistente"
+    },
+    {
+      "module": "07",
+      "module_name": "Banco de preguntas",
+      "code": "OPTIONS_INVALID",
+      "http": 422,
+      "message": "Los ítems objetivos llevan exactamente 4 opciones.",
+      "when": "Número de opciones distinto de 4"
+    },
+    {
+      "module": "07",
+      "module_name": "Banco de preguntas",
+      "code": "CORRECT_OPTION_MISSING",
+      "http": 422,
+      "message": "Marca cuál opción es la correcta.",
+      "when": "Ninguna o varias correctas"
+    },
+    {
+      "module": "07",
+      "module_name": "Banco de preguntas",
+      "code": "PARAM_A_RANGE",
+      "http": 422,
+      "message": "La discriminación debe ser al menos 0.25.",
+      "when": "param_a menor que 0.25"
+    },
+    {
+      "module": "07",
+      "module_name": "Banco de preguntas",
+      "code": "PARAM_B_RANGE",
+      "http": 422,
+      "message": "La dificultad debe estar entre −3.5 y +3.5.",
+      "when": "param_b fuera de rango"
+    },
+    {
+      "module": "07",
+      "module_name": "Banco de preguntas",
+      "code": "PARAM_C_RANGE",
+      "http": 422,
+      "message": "El pseudoazar debe estar entre 0 y 0.35.",
+      "when": "param_c fuera de rango"
+    },
+    {
+      "module": "07",
+      "module_name": "Banco de preguntas",
+      "code": "ITEMS_BELOW_CONFIG",
+      "http": 409,
+      "message": "No puedes retirar este ítem: la habilidad quedaría con menos ítems activos ({n}) que el máximo configurado ({m}).",
+      "when": "Retirar o pasar a piloto un ítem que deja la cobertura corta"
+    },
+    {
+      "module": "08",
+      "module_name": "Configuración del examen",
+      "code": "EXAM_NOT_FOUND",
+      "http": 404,
+      "message": "No encontramos ese examen.",
+      "when": "exam_id inexistente"
+    },
+    {
+      "module": "08",
+      "module_name": "Configuración del examen",
+      "code": "CONFIG_INVALID",
+      "http": 422,
+      "message": "Revisa los valores de la configuración.",
+      "when": "Una o más validaciones fallan; el detalle va en fields y messages"
+    },
+    {
+      "module": "08",
+      "module_name": "Configuración del examen",
+      "code": "CONFIG_ITEMS_EXCEED_BANK",
+      "http": 422,
+      "message": "{Habilidad}: el máximo ({m}) supera los ítems activos del banco ({n}).",
+      "when": "Máximo de ítems mayor que los activos"
+    },
+    {
+      "module": "08",
+      "module_name": "Configuración del examen",
+      "code": "CONFIG_NOT_CHANGED",
+      "http": 200,
+      "message": "No hay cambios que guardar.",
+      "when": "El cuerpo es igual a la versión vigente (no es un error)"
+    },
+    {
+      "module": "09",
+      "module_name": "Examen del candidato",
+      "code": "LICENSE_NOT_FOUND",
+      "http": 404,
+      "message": "El código no existe. Revisa que esté escrito como ENG-XXXX-XXXX.",
+      "when": "Código inexistente"
+    },
+    {
+      "module": "09",
+      "module_name": "Examen del candidato",
+      "code": "LICENSE_CONSUMED",
+      "http": 409,
+      "message": "Esta licencia ya fue consumida: solo permite un examen.",
+      "when": "Ya se usó y no hay intento por reanudar"
+    },
+    {
+      "module": "09",
+      "module_name": "Examen del candidato",
+      "code": "LICENSE_REVOKED",
+      "http": 409,
+      "message": "Esta licencia fue revocada. Comunícate con tu organización.",
+      "when": "Licencia revocada"
+    },
+    {
+      "module": "09",
+      "module_name": "Examen del candidato",
+      "code": "LICENSE_EXPIRED",
+      "http": 409,
+      "message": "Esta licencia venció el {fecha}. Ya no puede usarse.",
+      "when": "Licencia vencida"
+    },
+    {
+      "module": "09",
+      "module_name": "Examen del candidato",
+      "code": "LICENSE_UNASSIGNED",
+      "http": 409,
+      "message": "Esta licencia aún no ha sido asignada a un estudiante. Pide a tu organización que te la asigne.",
+      "when": "Licencia disponible sin asignar"
+    },
+    {
+      "module": "09",
+      "module_name": "Examen del candidato",
+      "code": "DOCUMENT_REQUIRED",
+      "http": 422,
+      "message": "Ingresa tu número de documento para confirmar que la licencia es tuya.",
+      "when": "Documento vacío"
+    },
+    {
+      "module": "09",
+      "module_name": "Examen del candidato",
+      "code": "DOCUMENT_MISMATCH",
+      "http": 403,
+      "message": "Esta licencia está asignada a otra persona. Verifica el número de documento.",
+      "when": "El documento no coincide con el de la asignación"
+    },
+    {
+      "module": "09",
+      "module_name": "Examen del candidato",
+      "code": "CANDIDATE_INACTIVE",
+      "http": 403,
+      "message": "Tu cuenta está inactiva. Comunícate con tu organización.",
+      "when": "Candidato inactivo"
+    },
+    {
+      "module": "09",
+      "module_name": "Examen del candidato",
+      "code": "CONSENT_REQUIRED",
+      "http": 422,
+      "message": "Debes confirmar para iniciar.",
+      "when": "accept distinto de true"
+    },
+    {
+      "module": "09",
+      "module_name": "Examen del candidato",
+      "code": "ANSWER_STALE",
+      "http": 409,
+      "message": "Esa pregunta ya no está activa. Te mostramos la actual.",
+      "when": "Respuesta a una pregunta que no es la actual"
+    },
+    {
+      "module": "09",
+      "module_name": "Examen del candidato",
+      "code": "PART_TIME_OVER",
+      "http": 409,
+      "message": "Se agotó el tiempo de esta parte. Pasamos a la siguiente.",
+      "when": "Respuesta o revisión después de vencer el reloj"
+    },
+    {
+      "module": "09",
+      "module_name": "Examen del candidato",
+      "code": "PART_NOT_FINISHED",
+      "http": 409,
+      "message": "Todavía hay preguntas en esta parte.",
+      "when": "parts/next fuera de lugar"
+    },
+    {
+      "module": "09",
+      "module_name": "Examen del candidato",
+      "code": "REVIEW_NOT_ALLOWED",
+      "http": 409,
+      "message": "Solo puedes volver a preguntas de la parte en curso.",
+      "when": "Posición de una parte anterior"
+    },
+    {
+      "module": "09",
+      "module_name": "Examen del candidato",
+      "code": "ATTEMPT_FINISHED",
+      "http": 409,
+      "message": "Este examen ya terminó.",
+      "when": "Acción sobre un intento finalizado"
+    },
+    {
+      "module": "09",
+      "module_name": "Examen del candidato",
+      "code": "ATTEMPT_NOT_FOUND",
+      "http": 404,
+      "message": "No encontramos ese examen.",
+      "when": "Id inexistente o de otra persona"
+    },
+    {
+      "module": "10",
+      "module_name": "Compras y pagos",
+      "code": "PURCHASE_NOT_ALLOWED",
+      "http": 403,
+      "message": "Solo los candidatos independientes pueden comprar licencias.",
+      "when": "Un candidato de organización intenta comprar"
+    },
+    {
+      "module": "10",
+      "module_name": "Compras y pagos",
+      "code": "EXAM_NOT_AVAILABLE",
+      "http": 409,
+      "message": "Este examen no está disponible para la compra.",
+      "when": "Examen no publicado"
+    },
+    {
+      "module": "10",
+      "module_name": "Compras y pagos",
+      "code": "QUANTITY_RANGE",
+      "http": 422,
+      "message": "Elige una cantidad válida.",
+      "when": "quantity fuera de rango"
+    },
+    {
+      "module": "10",
+      "module_name": "Compras y pagos",
+      "code": "PSE_BANK_REQUIRED",
+      "http": 422,
+      "message": "Elige tu banco.",
+      "when": "Sin banco"
+    },
+    {
+      "module": "10",
+      "module_name": "Compras y pagos",
+      "code": "PSE_DOCUMENT_INVALID",
+      "http": 422,
+      "message": "Ingresa un número de documento válido (5 a 20 caracteres).",
+      "when": "Documento mal formado"
+    },
+    {
+      "module": "10",
+      "module_name": "Compras y pagos",
+      "code": "PSE_EMAIL_INVALID",
+      "http": 422,
+      "message": "Ingresa un correo válido para el comprobante.",
+      "when": "Correo inválido"
+    },
+    {
+      "module": "10",
+      "module_name": "Compras y pagos",
+      "code": "PAYMENT_REJECTED",
+      "http": 200,
+      "message": "El banco rechazó la transacción.",
+      "when": "La compra queda failed; se informa en failure_reason (no es un error HTTP)"
+    },
+    {
+      "module": "10",
+      "module_name": "Compras y pagos",
+      "code": "PAYMENT_TIMEOUT",
+      "http": 200,
+      "message": "No recibimos la respuesta de tu banco. Si te cobraron, escríbenos con la referencia.",
+      "when": "Sigue pending tras 2 minutos"
+    },
+    {
+      "module": "10",
+      "module_name": "Compras y pagos",
+      "code": "PURCHASE_NOT_FOUND",
+      "http": 404,
+      "message": "No encontramos esa compra.",
+      "when": "Id inexistente o de otra persona"
+    },
+    {
+      "module": "11",
+      "module_name": "Resultados y certificados",
+      "code": "RESULT_NOT_FOUND",
+      "http": 404,
+      "message": "No encontramos ese resultado.",
+      "when": "Intento inexistente, de otra organización o no finalizado"
+    },
+    {
+      "module": "11",
+      "module_name": "Resultados y certificados",
+      "code": "WRITING_SCORE_RANGE",
+      "http": 422,
+      "message": "Cada criterio debe estar entre 0 y 4.",
+      "when": "Un criterio fuera de rango o faltante"
+    },
+    {
+      "module": "11",
+      "module_name": "Resultados y certificados",
+      "code": "WRITING_NOT_GRADABLE",
+      "http": 409,
+      "message": "Este intento no tiene un Writing para calificar.",
+      "when": "Intento sin tarea de Writing"
+    },
+    {
+      "module": "11",
+      "module_name": "Resultados y certificados",
+      "code": "CERT_ALREADY_ISSUED",
+      "http": 409,
+      "message": "Este resultado ya tiene un certificado.",
+      "when": "Emitir dos veces"
+    },
+    {
+      "module": "11",
+      "module_name": "Resultados y certificados",
+      "code": "CERT_ON_HOLD",
+      "http": 409,
+      "message": "El certificado de este estudiante se emite cuando pague su curso en ABBLO.",
+      "when": "Emitir manualmente un resultado retenido"
+    },
+    {
+      "module": "11",
+      "module_name": "Resultados y certificados",
+      "code": "CERT_NOT_FOUND",
+      "http": 404,
+      "message": "Código no encontrado. Verifica que esté escrito exactamente como aparece en el certificado.",
+      "when": "Verificación pública con un código desconocido"
+    },
+    {
+      "module": "11",
+      "module_name": "Resultados y certificados",
+      "code": "CERT_NOT_REVOCABLE",
+      "http": 409,
+      "message": "Este certificado ya está revocado.",
+      "when": "Revocar uno revocado"
+    },
+    {
+      "module": "11",
+      "module_name": "Resultados y certificados",
+      "code": "EXPORT_TOO_LARGE",
+      "http": 202,
+      "message": "Estamos preparando tu archivo. Te avisamos cuando esté listo.",
+      "when": "Exportación de más de 5000 filas (no es un error)"
+    },
+    {
+      "module": "12",
+      "module_name": "Integración con ABBLO",
+      "code": "MALFORMED",
+      "http": 200,
+      "message": "No pudimos leer tu sesión. El enlace que llegó desde ABBLO está incompleto o dañado.",
+      "when": "Paso: lectura. Volver a ABBLO y entrar de nuevo"
+    },
+    {
+      "module": "12",
+      "module_name": "Integración con ABBLO",
+      "code": "BAD_SIGNATURE",
+      "http": 200,
+      "message": "Sesión no válida. La firma de ABBLO no coincide, así que no abrimos el examen por seguridad.",
+      "when": "Paso: firma. Volver a ABBLO y entrar de nuevo"
+    },
+    {
+      "module": "12",
+      "module_name": "Integración con ABBLO",
+      "code": "BAD_ISSUER",
+      "http": 200,
+      "message": "Origen no reconocido. La sesión no viene de ABBLO o pertenece a un entorno que Levexa no conoce.",
+      "when": "Paso: firma. Entrar desde ABBLO"
+    },
+    {
+      "module": "12",
+      "module_name": "Integración con ABBLO",
+      "code": "EXPIRED",
+      "http": 200,
+      "message": "Tu sesión expiró. El acceso desde ABBLO dura pocos minutos y ya venció.",
+      "when": "Paso: vigencia. Volver a ABBLO y pulsar de nuevo «Ir a Levexa»"
+    },
+    {
+      "module": "12",
+      "module_name": "Integración con ABBLO",
+      "code": "INST_UNKNOWN",
+      "http": 200,
+      "message": "Tu institución no está registrada. Levexa no tiene registrada la institución «{inst}».",
+      "when": "Paso: institución. Pedir que la institución se registre"
+    },
+    {
+      "module": "12",
+      "module_name": "Integración con ABBLO",
+      "code": "INST_INACTIVE",
+      "http": 200,
+      "message": "Tu institución está inactiva. {org} está inactiva en Levexa.",
+      "when": "Paso: institución. Comunicarse con la institución"
+    },
+    {
+      "module": "12",
+      "module_name": "Integración con ABBLO",
+      "code": "ENV_MISMATCH",
+      "http": 200,
+      "message": "Este acceso no corresponde a tu institución. {org} no está configurada para entrar por «{env}».",
+      "when": "Paso: institución. Comunicarse con la institución o con soporte"
+    },
+    {
+      "module": "12",
+      "module_name": "Integración con ABBLO",
+      "code": "NOT_REGISTERED",
+      "http": 200,
+      "message": "Aún no estás registrado en Levexa. {org} todavía no te dio de alta.",
+      "when": "Paso: cuenta (solo app de la organización). Pedir que la organización lo registre y le asigne licencia"
+    },
+    {
+      "module": "12",
+      "module_name": "Integración con ABBLO",
+      "code": "USER_INACTIVE",
+      "http": 200,
+      "message": "Tu cuenta está inactiva.",
+      "when": "Paso: cuenta. Comunicarse con la institución"
+    },
+    {
+      "module": "12",
+      "module_name": "Integración con ABBLO",
+      "code": "EMAIL_TAKEN",
+      "http": 200,
+      "message": "Ese correo ya tiene una cuenta en Levexa. Ya existe una cuenta con el correo {email} que no viene de ABBLO.",
+      "when": "Paso: cuenta. Ingresar directo en Levexa o usar otro correo en ABBLO"
+    },
+    {
+      "module": "12",
+      "module_name": "Integración con ABBLO",
+      "code": "NO_LICENSE_ASSIGNED",
+      "http": 200,
+      "message": "Aún no tienes una licencia. Tu organización no te ha asignado una licencia de examen.",
+      "when": "Paso: licencia (app de la organización). Pedir la asignación"
+    },
+    {
+      "module": "12",
+      "module_name": "Integración con ABBLO",
+      "code": "NO_LICENSES",
+      "http": 200,
+      "message": "Tu institución no tiene licencias disponibles. {org} no tiene licencias disponibles para asignarte.",
+      "when": "Paso: licencia. Pedir más licencias"
+    },
+    {
+      "module": "12",
+      "module_name": "Integración con ABBLO",
+      "code": "LOTE_EXPIRED",
+      "http": 200,
+      "message": "Las licencias de tu institución vencieron. Los lotes de licencias de {org} ya vencieron.",
+      "when": "Paso: licencia. Pedir que se renueven"
+    },
+    {
+      "module": "12",
+      "module_name": "Integración con ABBLO",
+      "code": "LIC_REVOKED",
+      "http": 200,
+      "message": "Tu licencia fue revocada. Tu organización revocó tu licencia de examen.",
+      "when": "Paso: licencia. Comunicarse con la organización"
+    },
+    {
+      "module": "12",
+      "module_name": "Integración con ABBLO",
+      "code": "LIC_EXPIRED",
+      "http": 200,
+      "message": "Tu licencia venció. Tu licencia venció el {fecha} y ya no puede usarse.",
+      "when": "Paso: licencia. Pedir una nueva"
+    },
+    {
+      "module": "12",
+      "module_name": "Integración con ABBLO",
+      "code": "PAID_UNKNOWN",
+      "http": 200,
+      "message": "No encontramos al estudiante del pago. Levexa recibió un pago de curso, pero no conoce a ese estudiante.",
+      "when": "Pago del curso. ABBLO reenvía el pago después de que el estudiante ingrese a Levexa"
+    },
+    {
+      "module": "12",
+      "module_name": "Integración con ABBLO",
+      "code": "CANCELLED",
+      "http": 200,
+      "message": "Saliste del examen. Tu examen quedó guardado. Puedes volver a Levexa desde ABBLO cuando quieras y continuarlo.",
+      "when": "Aviso informativo hacia ABBLO; no es un error"
+    }
+  ]
+}
