@@ -542,6 +542,13 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
 .cs-programa-filters{ display:flex; flex-direction:column; gap:10px; padding:2px 4px 10px; border-bottom:1px solid var(--border); margin-bottom:6px; }
 .cs-programa-filter-group{ display:flex; flex-direction:column; gap:6px; }
 .cs-programa-filter-label{ font-size:0.68rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.04em; }
+.cs-filter-back{
+  display:inline-flex; align-items:center; gap:6px; align-self:flex-start;
+  background:none; border:none; padding:2px 0; margin:0 0 2px;
+  font-size:0.8rem; font-weight:700; color:var(--accent-strong); cursor:pointer; font-family:inherit;
+}
+.cs-filter-back:hover{ text-decoration:underline; }
+.cs-filter-back svg{ flex:none; }
 .cs-programa-filters .seg{ flex-wrap:wrap; }
 .cs-select-opt-list{ display:flex; flex-direction:column; gap:2px; max-height:220px; overflow-y:auto; }
 
@@ -2533,34 +2540,50 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
     return group;
   }
 
+  var MODALIDAD_LABELS = {'':'Todas', pregrado:'Pregrado', posgrado:'Posgrado'};
+
   function buildProgramaFilterHeader(){
     var modalidadSel = document.getElementById('f-modalidad');
     var nivelSel = document.getElementById('f-nivel');
     var wrap = document.createElement('div');
     wrap.className = 'cs-programa-filters';
 
-    wrap.appendChild(buildSegGroup('Modalidad',
-      [{value:'', label:'Todas'}, {value:'pregrado', label:'Pregrado'}, {value:'posgrado', label:'Posgrado'}],
-      modalidadSel.value,
-      function(value){
-        if(modalidadSel.value !== value){
-          modalidadSel.value = value;
-          modalidadSel.dispatchEvent(new Event('change', {bubbles:true}));
+    if(!modalidadSel.value){
+      wrap.appendChild(buildSegGroup('Modalidad',
+        [{value:'', label:'Todas'}, {value:'pregrado', label:'Pregrado'}, {value:'posgrado', label:'Posgrado'}],
+        modalidadSel.value,
+        function(value){
+          if(modalidadSel.value !== value){
+            modalidadSel.value = value;
+            modalidadSel.dispatchEvent(new Event('change', {bubbles:true}));
+          }
+          refreshProgramaPanel();
         }
-        refreshProgramaPanel();
-      }
-    ));
-
-    if(modalidadSel.value){
-      var niveles = [{value:'', label:'Todos'}].concat((NIVELES_POR_MODALIDAD[modalidadSel.value] || []));
-      wrap.appendChild(buildSegGroup('Nivel académico', niveles, nivelSel.value, function(value){
-        if(nivelSel.value !== value){
-          nivelSel.value = value;
-          nivelSel.dispatchEvent(new Event('change', {bubbles:true}));
-        }
-        refreshProgramaPanel();
-      }));
+      ));
+      return wrap;
     }
+
+    var backBtn = document.createElement('button');
+    backBtn.type = 'button';
+    backBtn.className = 'cs-filter-back';
+    backBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>'+
+      '<span>'+MODALIDAD_LABELS[modalidadSel.value]+'</span>';
+    backBtn.addEventListener('click', function(e){
+      e.stopPropagation();
+      modalidadSel.value = '';
+      modalidadSel.dispatchEvent(new Event('change', {bubbles:true}));
+      refreshProgramaPanel();
+    });
+    wrap.appendChild(backBtn);
+
+    var niveles = [{value:'', label:'Todos'}].concat((NIVELES_POR_MODALIDAD[modalidadSel.value] || []));
+    wrap.appendChild(buildSegGroup('Nivel académico', niveles, nivelSel.value, function(value){
+      if(nivelSel.value !== value){
+        nivelSel.value = value;
+        nivelSel.dispatchEvent(new Event('change', {bubbles:true}));
+      }
+      refreshProgramaPanel();
+    }));
 
     return wrap;
   }
