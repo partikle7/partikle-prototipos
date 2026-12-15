@@ -2509,13 +2509,26 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
     nivelSel.value = '';
   }
 
+  function nivelLabelFor(modalidad, nivel){
+    var niveles = NIVELES_POR_MODALIDAD[modalidad] || [];
+    for(var i=0;i<niveles.length;i++){ if(niveles[i].value===nivel) return niveles[i].label; }
+    return nivel;
+  }
+
+  function aggregateProgramaLabel(modalidad, nivel){
+    if(!modalidad) return 'Todos los programas';
+    var modLabel = (MODALIDAD_LABELS[modalidad] || modalidad).toLowerCase();
+    if(!nivel) return 'Todos los programas de '+modLabel;
+    return 'Todos los programas de '+modLabel+' - '+nivelLabelFor(modalidad, nivel).toLowerCase();
+  }
+
   function syncProgramaOptions(){
     var facultad = document.getElementById('f-facultad').value;
     var metodologia = document.getElementById('f-metodologia').value;
     var modalidad = document.getElementById('f-modalidad').value;
     var nivel = document.getElementById('f-nivel').value;
     var programas = programsForFilters(facultad, metodologia, modalidad, nivel);
-    document.getElementById('f-programa').innerHTML = '<option value="">Todos los programas</option>'+
+    document.getElementById('f-programa').innerHTML = '<option value="">'+aggregateProgramaLabel(modalidad, nivel)+'</option>'+
       programas.map(function(p){ return '<option value="'+p.nombre+'">'+p.nombre+'</option>'; }).join('');
   }
 
