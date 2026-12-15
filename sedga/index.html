@@ -326,6 +326,31 @@ tbody tr:last-child td{ border-bottom:none; }
 .role-select-opt .dot{ width:9px; height:9px; border-radius:50%; flex:none; }
 .role-select-opt .count{ margin-left:auto; font-size:0.74rem; color:var(--text-muted); font-family:'IBM Plex Mono',monospace; }
 
+/* ---- Select personalizado: reemplaza el <select> nativo visualmente, el <select> original queda oculto y sigue manejando el valor ---- */
+.cs-select{ position:relative; width:100%; }
+.cs-select .cs-native{ position:absolute; top:0; left:0; width:1px; height:1px; opacity:0; pointer-events:none; border:0; padding:0; margin:0; }
+.cs-select-btn{
+  width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:9px 11px; border-radius:8px; border:1px solid var(--border);
+  background:var(--surface); color:var(--text); font-size:0.88rem; font-family:inherit;
+  cursor:pointer; text-align:left; transition:border-color .15s ease, box-shadow .15s ease;
+}
+.cs-select-btn:hover{ border-color:var(--accent); }
+.cs-select-btn.open{ border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); }
+.cs-select-btn:disabled, .cs-select-btn.disabled{ opacity:0.55; cursor:not-allowed; background:var(--surface-alt); }
+.cs-select-label{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.cs-chev{ flex:none; color:var(--text-muted); transition:transform .15s ease; }
+.cs-select-btn.open .cs-chev{ transform:rotate(180deg); }
+.cs-select-panel{
+  position:absolute; top:calc(100% + 6px); left:0; right:0; max-height:260px; overflow-y:auto;
+  background:var(--surface); border:1px solid var(--border); border-radius:11px; box-shadow:var(--shadow);
+  padding:6px; z-index:35;
+}
+.cs-select-panel[hidden]{ display:none; }
+.cs-select-opt{ padding:8px 10px; border-radius:8px; cursor:pointer; font-size:0.85rem; color:var(--text); }
+.cs-select-opt:hover{ background:var(--surface-alt); }
+.cs-select-opt.active{ background:var(--accent-soft); color:var(--accent-strong); font-weight:600; }
+
 .role-card-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:12px; }
 .role-card{ border:1px solid var(--border); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:12px; background:var(--surface); }
 .role-card-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:8px; flex-wrap:wrap; }
@@ -1189,6 +1214,101 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
     clearTimeout(toast._h);
     toast._h = setTimeout(function(){ t.classList.remove('show'); }, 2200);
   }
+
+  /* ---------------- Select personalizado ----------------
+     Envuelve cada <select> nativo en un botón + panel con el mismo estilo del
+     resto de la app (la lista desplegable del navegador no se puede re-estilar).
+     El <select> original queda oculto pero sigue siendo la fuente de verdad del
+     valor, así el resto del código (las funciones que llenan opciones y los
+     listeners de "change") no cambia. */
+  function enhanceSelect(sel){
+    if(sel.dataset.csEnhanced) return;
+    sel.dataset.csEnhanced = '1';
+
+    var wrap = document.createElement('div');
+    wrap.className = 'cs-select';
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.appendChild(sel);
+    sel.classList.add('cs-native');
+    sel.tabIndex = -1;
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cs-select-btn';
+    wrap.appendChild(btn);
+
+    var panel = document.createElement('div');
+    panel.className = 'cs-select-panel';
+    panel.hidden = true;
+    wrap.appendChild(panel);
+
+    function renderLabel(){
+      var opt = sel.options[sel.selectedIndex];
+      btn.innerHTML = '<span class="cs-select-label">'+(opt ? opt.textContent : '')+'</span>'+
+        '<svg class="cs-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>';
+      btn.disabled = sel.disabled;
+      btn.classList.toggle('disabled', sel.disabled);
+    }
+
+    function renderPanel(){
+      panel.innerHTML = '';
+      Array.prototype.forEach.call(sel.options, function(opt, idx){
+        var item = document.createElement('div');
+        item.className = 'cs-select-opt'+(idx===sel.selectedIndex ? ' active' : '');
+        item.textContent = opt.textContent;
+        item.addEventListener('click', function(){
+          if(sel.selectedIndex !== idx){
+            sel.selectedIndex = idx;
+            renderLabel();
+            sel.dispatchEvent(new Event('change', {bubbles:true}));
+          }
+          closePanel();
+        });
+        panel.appendChild(item);
+      });
+    }
+
+    function openPanel(){
+      if(sel.disabled) return;
+      document.querySelectorAll('.cs-select-panel').forEach(function(p){ if(p!==panel) p.hidden = true; });
+      document.querySelectorAll('.cs-select-btn.open').forEach(function(b){ if(b!==btn) b.classList.remove('open'); });
+      renderPanel();
+      panel.hidden = false;
+      btn.classList.add('open');
+    }
+    function closePanel(){
+      panel.hidden = true;
+      btn.classList.remove('open');
+    }
+
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      if(panel.hidden) openPanel(); else closePanel();
+    });
+    document.addEventListener('click', function(e){
+      if(!wrap.contains(e.target)) closePanel();
+    });
+    sel.addEventListener('change', renderLabel);
+
+    new MutationObserver(function(){ renderLabel(); if(!panel.hidden) renderPanel(); })
+      .observe(sel, {childList:true, subtree:true, attributes:true, attributeFilter:['disabled']});
+
+    renderLabel();
+  }
+
+  function enhanceSelects(root){
+    root.querySelectorAll('select:not([data-cs-enhanced])').forEach(enhanceSelect);
+  }
+
+  new MutationObserver(function(mutations){
+    mutations.forEach(function(m){
+      m.addedNodes.forEach(function(node){
+        if(node.nodeType !== 1) return;
+        if(node.matches && node.matches('select') && !node.dataset.csEnhanced) enhanceSelect(node);
+        else if(node.querySelectorAll) enhanceSelects(node);
+      });
+    });
+  }).observe(document.body, {childList:true, subtree:true});
 
   /* ---------------- Topbar: notificaciones y perfil ---------------- */
   var NOTIFICATIONS = [
@@ -2834,6 +2954,7 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
   renderTemplates();
   renderPeriods();
   consultarTasa(true);
+  enhanceSelects(document);
 
   window.addEventListener('resize', function(){
     consultarTasa(true);
