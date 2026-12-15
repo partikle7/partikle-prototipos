@@ -528,13 +528,13 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
 .progress > div{ height:100%; background:var(--accent); border-radius:99px; transition:width .6s ease; }
 
 .form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
-.subfilter-box{
-  margin-top:2px; padding:10px 12px; border:1.5px dashed var(--border); border-radius:10px;
-  background:var(--surface-alt); display:flex; flex-direction:column; gap:7px;
-}
-.subfilter-label{ font-size:0.7rem; color:var(--text-muted); font-weight:600; }
-.subfilter-row{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-.subfilter-row select:disabled{ opacity:0.55; cursor:not-allowed; }
+
+/* ---- Panel del select de Programa: incluye los filtros rápidos de modalidad y nivel ---- */
+.cs-programa-filters{ display:flex; flex-direction:column; gap:10px; padding:2px 4px 10px; border-bottom:1px solid var(--border); margin-bottom:6px; }
+.cs-programa-filter-group{ display:flex; flex-direction:column; gap:6px; }
+.cs-programa-filter-label{ font-size:0.68rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.04em; }
+.cs-programa-filters .seg{ flex-wrap:wrap; }
+.cs-select-opt-list{ display:flex; flex-direction:column; gap:2px; max-height:220px; overflow-y:auto; }
 
 .toast{
   position:fixed; bottom:calc(22px + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%) translateY(20px);
@@ -571,7 +571,6 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
   .row-split{ grid-template-columns:1fr; }
   #view-plantillas .row-split{ grid-template-columns:1fr; }
   .form-grid{ grid-template-columns:1fr; }
-  .subfilter-row{ grid-template-columns:1fr; }
   .estados-grid{ grid-template-columns:1fr; }
   .metrics-charts{ grid-template-columns:1fr; }
 }
@@ -1073,24 +1072,22 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
                   <label>Facultad
                     <select id="f-facultad"></select>
                   </label>
-                  <label>Programa
-                    <select id="f-programa"></select>
+                  <label>Metodología
+                    <select id="f-metodologia"></select>
                   </label>
                 </div>
 
-                <div class="subfilter-box">
-                  <span class="subfilter-label">Programa: filtrar por modalidad y nivel</span>
-                  <div class="subfilter-row">
-                    <select id="f-modalidad">
-                      <option value="">Todas las modalidades</option>
-                      <option value="pregrado">Pregrado</option>
-                      <option value="posgrado">Posgrado</option>
-                    </select>
-                    <select id="f-nivel" disabled>
-                      <option value="">Todos los niveles</option>
-                    </select>
-                  </div>
-                </div>
+                <label>Programa
+                  <select id="f-programa"></select>
+                </label>
+                <select id="f-modalidad" hidden>
+                  <option value="">Todas las modalidades</option>
+                  <option value="pregrado">Pregrado</option>
+                  <option value="posgrado">Posgrado</option>
+                </select>
+                <select id="f-nivel" disabled hidden>
+                  <option value="">Todos los niveles</option>
+                </select>
 
                 <div class="form-grid">
                   <label>Periodo desde
@@ -1221,9 +1218,10 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
      El <select> original queda oculto pero sigue siendo la fuente de verdad del
      valor, así el resto del código (las funciones que llenan opciones y los
      listeners de "change") no cambia. */
-  function enhanceSelect(sel){
+  function enhanceSelect(sel, opts){
     if(sel.dataset.csEnhanced) return;
     sel.dataset.csEnhanced = '1';
+    opts = opts || {};
 
     var wrap = document.createElement('div');
     wrap.className = 'cs-select';
@@ -1252,6 +1250,13 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
 
     function renderPanel(){
       panel.innerHTML = '';
+      if(opts.renderHeader) panel.appendChild(opts.renderHeader());
+      var listWrap = panel;
+      if(opts.renderHeader){
+        listWrap = document.createElement('div');
+        listWrap.className = 'cs-select-opt-list';
+        panel.appendChild(listWrap);
+      }
       Array.prototype.forEach.call(sel.options, function(opt, idx){
         var item = document.createElement('div');
         item.className = 'cs-select-opt'+(idx===sel.selectedIndex ? ' active' : '');
@@ -1264,7 +1269,7 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
           }
           closePanel();
         });
-        panel.appendChild(item);
+        listWrap.appendChild(item);
       });
     }
 
@@ -1293,18 +1298,19 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
     new MutationObserver(function(){ renderLabel(); if(!panel.hidden) renderPanel(); })
       .observe(sel, {childList:true, subtree:true, attributes:true, attributeFilter:['disabled']});
 
+    sel._csRefreshPanel = function(){ if(!panel.hidden) renderPanel(); };
     renderLabel();
   }
 
   function enhanceSelects(root){
-    root.querySelectorAll('select:not([data-cs-enhanced])').forEach(enhanceSelect);
+    root.querySelectorAll('select:not([data-cs-enhanced]):not([hidden])').forEach(function(sel){ enhanceSelect(sel); });
   }
 
   new MutationObserver(function(mutations){
     mutations.forEach(function(m){
       m.addedNodes.forEach(function(node){
         if(node.nodeType !== 1) return;
-        if(node.matches && node.matches('select') && !node.dataset.csEnhanced) enhanceSelect(node);
+        if(node.matches && node.matches('select:not([hidden])') && !node.dataset.csEnhanced) enhanceSelect(node);
         else if(node.querySelectorAll) enhanceSelects(node);
       });
     });
@@ -2378,24 +2384,29 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
   var INSTITUCIONES = ['Sede Bogotá','Sede Medellín','Sede Cali'];
   var FACULTADES = {
     'Ciencias Económicas y Administrativas': [
-      {nombre:'Técnico en Procesos Administrativos', modalidad:'pregrado', nivel:'tecnico'},
-      {nombre:'Administración Turística y Hotelera', modalidad:'pregrado', nivel:'profesional'},
-      {nombre:'Contaduría Pública', modalidad:'pregrado', nivel:'profesional'},
-      {nombre:'Especialización en Gerencia Financiera', modalidad:'posgrado', nivel:'especializacion'},
-      {nombre:'Maestría en Administración', modalidad:'posgrado', nivel:'maestria'}
+      {nombre:'Técnico en Procesos Administrativos', modalidad:'pregrado', nivel:'tecnico', metodologia:'distancia'},
+      {nombre:'Administración Turística y Hotelera', modalidad:'pregrado', nivel:'profesional', metodologia:'presencial'},
+      {nombre:'Contaduría Pública', modalidad:'pregrado', nivel:'profesional', metodologia:'virtual'},
+      {nombre:'Especialización en Gerencia Financiera', modalidad:'posgrado', nivel:'especializacion', metodologia:'virtual'},
+      {nombre:'Maestría en Administración', modalidad:'posgrado', nivel:'maestria', metodologia:'presencial'}
     ],
     'Ingeniería': [
-      {nombre:'Tecnología en Gestión de Obras', modalidad:'pregrado', nivel:'tecnologo'},
-      {nombre:'Ingeniería de Sistemas', modalidad:'pregrado', nivel:'profesional'},
-      {nombre:'Especialización en Ingeniería de Software', modalidad:'posgrado', nivel:'especializacion'},
-      {nombre:'Maestría en Ingeniería', modalidad:'posgrado', nivel:'maestria'},
-      {nombre:'Doctorado en Ingeniería', modalidad:'posgrado', nivel:'doctorado'}
+      {nombre:'Tecnología en Gestión de Obras', modalidad:'pregrado', nivel:'tecnologo', metodologia:'distancia'},
+      {nombre:'Ingeniería de Sistemas', modalidad:'pregrado', nivel:'profesional', metodologia:'presencial'},
+      {nombre:'Especialización en Ingeniería de Software', modalidad:'posgrado', nivel:'especializacion', metodologia:'virtual'},
+      {nombre:'Maestría en Ingeniería', modalidad:'posgrado', nivel:'maestria', metodologia:'presencial'},
+      {nombre:'Doctorado en Ingeniería', modalidad:'posgrado', nivel:'doctorado', metodologia:'presencial'}
     ],
     'Ciencias Sociales y Humanas': [
-      {nombre:'Derecho', modalidad:'pregrado', nivel:'profesional'},
-      {nombre:'Especialización en Derecho Administrativo', modalidad:'posgrado', nivel:'especializacion'}
+      {nombre:'Derecho', modalidad:'pregrado', nivel:'profesional', metodologia:'presencial'},
+      {nombre:'Especialización en Derecho Administrativo', modalidad:'posgrado', nivel:'especializacion', metodologia:'virtual'}
     ]
   };
+  var METODOLOGIAS = [
+    {value:'presencial', label:'Presencial'},
+    {value:'virtual', label:'Virtual'},
+    {value:'distancia', label:'A distancia'}
+  ];
   var NIVELES_POR_MODALIDAD = {
     pregrado: [{value:'tecnico', label:'Técnico'}, {value:'tecnologo', label:'Tecnólogo'}, {value:'profesional', label:'Profesional'}],
     posgrado: [{value:'especializacion', label:'Especialización'}, {value:'maestria', label:'Maestría'}, {value:'doctorado', label:'Doctorado'}]
@@ -2438,6 +2449,11 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
       Object.keys(FACULTADES).map(function(f){ return '<option value="'+f+'">'+f+'</option>'; }).join('');
   }
 
+  function fillMetodologiaSelect(){
+    document.getElementById('f-metodologia').innerHTML = '<option value="">Todas las metodologías</option>'+
+      METODOLOGIAS.map(function(m){ return '<option value="'+m.value+'">'+m.label+'</option>'; }).join('');
+  }
+
   function programsForFacultad(facultad){
     if(!facultad){
       var all = [];
@@ -2449,8 +2465,9 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
     return (FACULTADES[facultad] || []).map(function(p){ return Object.assign({facultad:facultad}, p); });
   }
 
-  function programsForFilters(facultad, modalidad, nivel){
+  function programsForFilters(facultad, metodologia, modalidad, nivel){
     return programsForFacultad(facultad).filter(function(p){
+      if(metodologia && p.metodologia !== metodologia) return false;
       if(modalidad && p.modalidad !== modalidad) return false;
       if(nivel && p.nivel !== nivel) return false;
       return true;
@@ -2469,11 +2486,74 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
 
   function syncProgramaOptions(){
     var facultad = document.getElementById('f-facultad').value;
+    var metodologia = document.getElementById('f-metodologia').value;
     var modalidad = document.getElementById('f-modalidad').value;
     var nivel = document.getElementById('f-nivel').value;
-    var programas = programsForFilters(facultad, modalidad, nivel);
+    var programas = programsForFilters(facultad, metodologia, modalidad, nivel);
     document.getElementById('f-programa').innerHTML = '<option value="">Todos los programas</option>'+
       programas.map(function(p){ return '<option value="'+p.nombre+'">'+p.nombre+'</option>'; }).join('');
+  }
+
+  /* Filtros rápidos (Modalidad/Nivel) dentro del propio panel del select de Programa */
+  function refreshProgramaPanel(){
+    var sel = document.getElementById('f-programa');
+    if(sel._csRefreshPanel) sel._csRefreshPanel();
+  }
+
+  function buildSegGroup(label, options, currentValue, onPick){
+    var group = document.createElement('div');
+    group.className = 'cs-programa-filter-group';
+    var lab = document.createElement('span');
+    lab.className = 'cs-programa-filter-label';
+    lab.textContent = label;
+    group.appendChild(lab);
+    var seg = document.createElement('div');
+    seg.className = 'seg';
+    options.forEach(function(o){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = o.label;
+      if(o.value === currentValue) b.classList.add('active');
+      b.addEventListener('click', function(e){
+        e.stopPropagation();
+        onPick(o.value);
+      });
+      seg.appendChild(b);
+    });
+    group.appendChild(seg);
+    return group;
+  }
+
+  function buildProgramaFilterHeader(){
+    var modalidadSel = document.getElementById('f-modalidad');
+    var nivelSel = document.getElementById('f-nivel');
+    var wrap = document.createElement('div');
+    wrap.className = 'cs-programa-filters';
+
+    wrap.appendChild(buildSegGroup('Modalidad',
+      [{value:'', label:'Todas'}, {value:'pregrado', label:'Pregrado'}, {value:'posgrado', label:'Posgrado'}],
+      modalidadSel.value,
+      function(value){
+        if(modalidadSel.value !== value){
+          modalidadSel.value = value;
+          modalidadSel.dispatchEvent(new Event('change', {bubbles:true}));
+        }
+        refreshProgramaPanel();
+      }
+    ));
+
+    if(modalidadSel.value){
+      var niveles = [{value:'', label:'Todos'}].concat((NIVELES_POR_MODALIDAD[modalidadSel.value] || []));
+      wrap.appendChild(buildSegGroup('Nivel académico', niveles, nivelSel.value, function(value){
+        if(nivelSel.value !== value){
+          nivelSel.value = value;
+          nivelSel.dispatchEvent(new Event('change', {bubbles:true}));
+        }
+        refreshProgramaPanel();
+      }));
+    }
+
+    return wrap;
   }
 
   function fillPeriodoSelects(){
@@ -2495,11 +2575,13 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
   fillRateSelect();
   fillInstitucionSelect();
   fillFacultadSelect();
+  fillMetodologiaSelect();
   syncNivelOptions();
   syncProgramaOptions();
   fillPeriodoSelects();
   document.getElementById('f-tasa').addEventListener('change', syncRateFields);
   document.getElementById('f-facultad').addEventListener('change', syncProgramaOptions);
+  document.getElementById('f-metodologia').addEventListener('change', syncProgramaOptions);
   document.getElementById('f-modalidad').addEventListener('change', function(){
     syncNivelOptions();
     syncProgramaOptions();
@@ -2558,10 +2640,11 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
     var codigo = document.getElementById('f-tasa').value;
     var institucion = document.getElementById('f-institucion').value;
     var facultad = document.getElementById('f-facultad').value;
+    var metodologia = document.getElementById('f-metodologia').value;
     var modalidad = document.getElementById('f-modalidad').value;
     var nivel = document.getElementById('f-nivel').value;
     var programa = document.getElementById('f-programa').value;
-    var candidatos = programsForFilters(facultad, modalidad, nivel);
+    var candidatos = programsForFilters(facultad, metodologia, modalidad, nivel);
     var desde = document.getElementById('f-periodo-desde').value;
     var hasta = document.getElementById('f-periodo-hasta').value;
     var iDesde = SEMESTERS.indexOf(desde), iHasta = SEMESTERS.indexOf(hasta);
@@ -2954,6 +3037,7 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
   renderTemplates();
   renderPeriods();
   consultarTasa(true);
+  enhanceSelect(document.getElementById('f-programa'), {renderHeader: buildProgramaFilterHeader});
   enhanceSelects(document);
 
   window.addEventListener('resize', function(){
