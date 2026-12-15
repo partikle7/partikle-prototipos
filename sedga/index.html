@@ -492,6 +492,13 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
 .progress > div{ height:100%; background:var(--accent); border-radius:99px; transition:width .6s ease; }
 
 .form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.subfilter-box{
+  margin-top:2px; padding:10px 12px; border:1.5px dashed var(--border); border-radius:10px;
+  background:var(--surface-alt); display:flex; flex-direction:column; gap:7px;
+}
+.subfilter-label{ font-size:0.7rem; color:var(--text-muted); font-weight:600; }
+.subfilter-row{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.subfilter-row select:disabled{ opacity:0.55; cursor:not-allowed; }
 .result-card{ border:1px solid var(--border); border-radius:12px; padding:16px; background:var(--accent-soft); display:flex; flex-direction:column; gap:10px; }
 .result-row{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
 .result-row .l{ font-size:0.8rem; color:var(--text-muted); }
@@ -532,6 +539,7 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
   .row-split{ grid-template-columns:1fr; }
   #view-plantillas .row-split{ grid-template-columns:1fr; }
   .form-grid{ grid-template-columns:1fr; }
+  .subfilter-row{ grid-template-columns:1fr; }
   .estados-grid{ grid-template-columns:1fr; }
   .metrics-charts{ grid-template-columns:1fr; }
 }
@@ -629,6 +637,8 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
 </style>
 </head>
 <body>
+
+
 
 
 <div class="auth-screen active" id="auth-screen">
@@ -1035,6 +1045,20 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
                   <label>Programa
                     <select id="f-programa"></select>
                   </label>
+                </div>
+
+                <div class="subfilter-box">
+                  <span class="subfilter-label">Programa: filtrar por modalidad y nivel</span>
+                  <div class="subfilter-row">
+                    <select id="f-modalidad">
+                      <option value="">Todas las modalidades</option>
+                      <option value="pregrado">Pregrado</option>
+                      <option value="posgrado">Posgrado</option>
+                    </select>
+                    <select id="f-nivel" disabled>
+                      <option value="">Todos los niveles</option>
+                    </select>
+                  </div>
                 </div>
 
                 <div class="form-grid">
@@ -2240,16 +2264,42 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
   var SEMESTERS = ['2021-2','2022-1','2022-2','2023-1','2023-2','2024-1','2024-2','2025-1'];
   var INSTITUCIONES = ['Sede Bogotá','Sede Medellín','Sede Cali'];
   var FACULTADES = {
-    'Ciencias Económicas y Administrativas': ['Administración Turística y Hotelera','Contaduría Pública'],
-    'Ingeniería': ['Ingeniería de Sistemas','Tecnología en Gestión de Obras'],
-    'Ciencias Sociales y Humanas': ['Derecho']
+    'Ciencias Económicas y Administrativas': [
+      {nombre:'Técnico en Procesos Administrativos', modalidad:'pregrado', nivel:'tecnico'},
+      {nombre:'Administración Turística y Hotelera', modalidad:'pregrado', nivel:'profesional'},
+      {nombre:'Contaduría Pública', modalidad:'pregrado', nivel:'profesional'},
+      {nombre:'Especialización en Gerencia Financiera', modalidad:'posgrado', nivel:'especializacion'},
+      {nombre:'Maestría en Administración', modalidad:'posgrado', nivel:'maestria'}
+    ],
+    'Ingeniería': [
+      {nombre:'Tecnología en Gestión de Obras', modalidad:'pregrado', nivel:'tecnologo'},
+      {nombre:'Ingeniería de Sistemas', modalidad:'pregrado', nivel:'profesional'},
+      {nombre:'Especialización en Ingeniería de Software', modalidad:'posgrado', nivel:'especializacion'},
+      {nombre:'Maestría en Ingeniería', modalidad:'posgrado', nivel:'maestria'},
+      {nombre:'Doctorado en Ingeniería', modalidad:'posgrado', nivel:'doctorado'}
+    ],
+    'Ciencias Sociales y Humanas': [
+      {nombre:'Derecho', modalidad:'pregrado', nivel:'profesional'},
+      {nombre:'Especialización en Derecho Administrativo', modalidad:'posgrado', nivel:'especializacion'}
+    ]
+  };
+  var NIVELES_POR_MODALIDAD = {
+    pregrado: [{value:'tecnico', label:'Técnico'}, {value:'tecnologo', label:'Tecnólogo'}, {value:'profesional', label:'Profesional'}],
+    posgrado: [{value:'especializacion', label:'Especialización'}, {value:'maestria', label:'Maestría'}, {value:'doctorado', label:'Doctorado'}]
   };
   var PROGRAM_MAGNITUDE = {
+    'Técnico en Procesos Administrativos': 90,
     'Administración Turística y Hotelera': 180,
     'Ingeniería de Sistemas': 340,
     'Contaduría Pública': 260,
     'Derecho': 300,
-    'Tecnología en Gestión de Obras': 140
+    'Tecnología en Gestión de Obras': 140,
+    'Especialización en Gerencia Financiera': 60,
+    'Maestría en Administración': 40,
+    'Especialización en Ingeniería de Software': 70,
+    'Maestría en Ingeniería': 50,
+    'Doctorado en Ingeniería': 15,
+    'Especialización en Derecho Administrativo': 45
   };
   var RATE_PCT_RANGE = {
     TAI:[4,11], TDA:[9,17], TDC:[14,24], TDPA:[11,19], TDP_2_8:[16,27], TGA:[32,52], TS:[46,66]
@@ -2271,16 +2321,46 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
   }
 
   function fillFacultadSelect(){
-    document.getElementById('f-facultad').innerHTML = Object.keys(FACULTADES).map(function(f){
-      return '<option>'+f+'</option>';
-    }).join('');
+    document.getElementById('f-facultad').innerHTML = '<option value="">Todas las facultades</option>'+
+      Object.keys(FACULTADES).map(function(f){ return '<option value="'+f+'">'+f+'</option>'; }).join('');
+  }
+
+  function programsForFacultad(facultad){
+    if(!facultad){
+      var all = [];
+      Object.keys(FACULTADES).forEach(function(f){
+        FACULTADES[f].forEach(function(p){ all.push(Object.assign({facultad:f}, p)); });
+      });
+      return all;
+    }
+    return (FACULTADES[facultad] || []).map(function(p){ return Object.assign({facultad:facultad}, p); });
+  }
+
+  function programsForFilters(facultad, modalidad, nivel){
+    return programsForFacultad(facultad).filter(function(p){
+      if(modalidad && p.modalidad !== modalidad) return false;
+      if(nivel && p.nivel !== nivel) return false;
+      return true;
+    });
+  }
+
+  function syncNivelOptions(){
+    var modalidad = document.getElementById('f-modalidad').value;
+    var nivelSel = document.getElementById('f-nivel');
+    var niveles = NIVELES_POR_MODALIDAD[modalidad] || [];
+    nivelSel.innerHTML = '<option value="">Todos los niveles</option>'+
+      niveles.map(function(n){ return '<option value="'+n.value+'">'+n.label+'</option>'; }).join('');
+    nivelSel.disabled = !modalidad;
+    nivelSel.value = '';
   }
 
   function syncProgramaOptions(){
     var facultad = document.getElementById('f-facultad').value;
-    document.getElementById('f-programa').innerHTML = (FACULTADES[facultad] || []).map(function(p){
-      return '<option>'+p+'</option>';
-    }).join('');
+    var modalidad = document.getElementById('f-modalidad').value;
+    var nivel = document.getElementById('f-nivel').value;
+    var programas = programsForFilters(facultad, modalidad, nivel);
+    document.getElementById('f-programa').innerHTML = '<option value="">Todos los programas</option>'+
+      programas.map(function(p){ return '<option value="'+p.nombre+'">'+p.nombre+'</option>'; }).join('');
   }
 
   function fillPeriodoSelects(){
@@ -2304,10 +2384,16 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
   fillRateSelect();
   fillInstitucionSelect();
   fillFacultadSelect();
+  syncNivelOptions();
   syncProgramaOptions();
   fillPeriodoSelects();
   document.getElementById('f-tasa').addEventListener('change', syncRateFields);
   document.getElementById('f-facultad').addEventListener('change', syncProgramaOptions);
+  document.getElementById('f-modalidad').addEventListener('change', function(){
+    syncNivelOptions();
+    syncProgramaOptions();
+  });
+  document.getElementById('f-nivel').addEventListener('change', syncProgramaOptions);
   syncRateFields();
 
   /* Generador determinístico: la misma combinación de tasa + filtros siempre
@@ -2323,9 +2409,15 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
     };
   }
 
-  function generateSeries(codigo, institucion, facultad, programa, periodos){
+  function magnitudeForSelection(programa, candidatos){
+    if(programa) return PROGRAM_MAGNITUDE[programa] || 200;
+    var total = candidatos.reduce(function(sum, p){ return sum + (PROGRAM_MAGNITUDE[p.nombre] || 200); }, 0);
+    return total || 200;
+  }
+
+  function generateSeries(codigo, institucion, facultad, programa, periodos, magnitude){
     var rnd = seededRandom(codigo+'|'+institucion+'|'+facultad+'|'+programa);
-    var magnitude = PROGRAM_MAGNITUDE[programa] || 200;
+    magnitude = magnitude || (PROGRAM_MAGNITUDE[programa] || 200);
     var range = RATE_PCT_RANGE[codigo] || [10,30];
     return periodos.map(function(periodo){
       var base = Math.round(magnitude * (0.82 + rnd()*0.36));
@@ -2335,7 +2427,7 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
     });
   }
 
-  function generateStudentList(codigo, institucion, facultad, programa, periodo, count){
+  function generateStudentList(codigo, institucion, facultad, programa, periodo, count, candidatos){
     var rnd = seededRandom('alumnos|'+codigo+'|'+institucion+'|'+facultad+'|'+programa+'|'+periodo);
     var n = Math.min(count, 200);
     var list = [];
@@ -2345,7 +2437,8 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
       var correo = nombre.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,'.')+Math.floor(rnd()*90+10)+'@estudiantes.sedga.co';
       var telefono = '3'+String(Math.floor(rnd()*9*10000000+1*10000000)).padStart(9,'0');
       telefono = telefono.slice(0,3)+' '+telefono.slice(3,6)+' '+telefono.slice(6);
-      list.push({documento:documento, programa:programa, periodo:periodo, correo:correo, telefono:telefono});
+      var fila = programa || (candidatos && candidatos.length ? candidatos[Math.floor(rnd()*candidatos.length)].nombre : 'Sin programa');
+      list.push({documento:documento, programa:fila, periodo:periodo, correo:correo, telefono:telefono});
     }
     return list;
   }
@@ -2354,13 +2447,17 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
     var codigo = document.getElementById('f-tasa').value;
     var institucion = document.getElementById('f-institucion').value;
     var facultad = document.getElementById('f-facultad').value;
+    var modalidad = document.getElementById('f-modalidad').value;
+    var nivel = document.getElementById('f-nivel').value;
     var programa = document.getElementById('f-programa').value;
+    var candidatos = programsForFilters(facultad, modalidad, nivel);
     var desde = document.getElementById('f-periodo-desde').value;
     var hasta = document.getElementById('f-periodo-hasta').value;
     var iDesde = SEMESTERS.indexOf(desde), iHasta = SEMESTERS.indexOf(hasta);
     if(iDesde > iHasta){ var tmp = iDesde; iDesde = iHasta; iHasta = tmp; }
     var periodos = SEMESTERS.slice(iDesde, iHasta+1);
-    var serie = generateSeries(codigo, institucion, facultad, programa, periodos);
+    var magnitude = magnitudeForSelection(programa, candidatos);
+    var serie = generateSeries(codigo, institucion, facultad, programa, periodos, magnitude);
     var ultimo = serie[serie.length-1];
 
     document.getElementById('r-nombre').textContent = codigo+' — '+RATES[codigo].nombre;
@@ -2370,8 +2467,8 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
 
     renderQuantityChart(serie);
     renderPercentChart(serie, codigo);
-    renderStudentsTable(codigo, institucion, facultad, programa, ultimo);
-    if(!silent) toast(codigo+' consultada para '+programa+' ('+institucion+'): '+ultimo.valor.toFixed(2)+'% en '+ultimo.periodo);
+    renderStudentsTable(codigo, institucion, facultad, programa, ultimo, candidatos);
+    if(!silent) toast(codigo+' consultada para '+(programa || 'todos los programas')+' ('+institucion+'): '+ultimo.valor.toFixed(2)+'% en '+ultimo.periodo);
   }
 
   document.getElementById('rate-form').addEventListener('submit', function(e){
@@ -2395,10 +2492,10 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
   var studentsBadgeClass = 'ok';
   var studentsPage = 1;
 
-  function renderStudentsTable(codigo, institucion, facultad, programa, ultimo){
+  function renderStudentsTable(codigo, institucion, facultad, programa, ultimo, candidatos){
     studentsEtiqueta = RATES[codigo].etiqueta;
     studentsBadgeClass = RATES[codigo].grupo==='permanencia' ? 'ok' : 'err';
-    studentsList = generateStudentList(codigo, institucion, facultad, programa, ultimo.periodo, ultimo.conteo);
+    studentsList = generateStudentList(codigo, institucion, facultad, programa, ultimo.periodo, ultimo.conteo, candidatos);
     studentsPage = 1;
     document.getElementById('students-title').textContent = 'Estudiantes · '+studentsEtiqueta+'s en '+ultimo.periodo;
     document.getElementById('students-hint').textContent = fmtNum.format(ultimo.conteo)+' estudiantes en total'+(ultimo.conteo>studentsList.length ? ' · mostrando los primeros '+studentsList.length : '');
@@ -2757,6 +2854,7 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
   });
 })();
 </script>
+
 
 </body>
 </html>
