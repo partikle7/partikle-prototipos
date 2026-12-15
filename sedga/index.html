@@ -395,6 +395,17 @@ input[type=text], input[type=number], input[type=password], input[type=date], se
 input[type=date]{ cursor:pointer; }
 input[type=date]::-webkit-calendar-picker-indicator{ cursor:pointer; opacity:0.6; }
 input[type=date]::-webkit-calendar-picker-indicator:hover{ opacity:1; }
+select{
+  appearance:none; -webkit-appearance:none; -moz-appearance:none;
+  cursor:pointer; padding-right:34px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2375807A' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 10px center;
+  background-size:15px;
+}
+select:hover{ border-color:var(--accent); }
+select:disabled{ cursor:not-allowed; opacity:0.6; }
+select option{ font-family:inherit; color:var(--text); background:var(--surface); padding:6px 10px; }
 input:focus, select:focus, button:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
 label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex; flex-direction:column; gap:6px; }
 
@@ -499,10 +510,6 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
 .subfilter-label{ font-size:0.7rem; color:var(--text-muted); font-weight:600; }
 .subfilter-row{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .subfilter-row select:disabled{ opacity:0.55; cursor:not-allowed; }
-.result-card{ border:1px solid var(--border); border-radius:12px; padding:16px; background:var(--accent-soft); display:flex; flex-direction:column; gap:10px; }
-.result-row{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
-.result-row .l{ font-size:0.8rem; color:var(--text-muted); }
-.result-row .v{ font-family:'IBM Plex Mono',monospace; font-weight:600; font-size:1.05rem; color:var(--accent-strong); }
 
 .toast{
   position:fixed; bottom:calc(22px + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%) translateY(20px);
@@ -1025,7 +1032,6 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
           <p>Consulta las tasas de permanencia académica (metodología SPADIES) filtrando por institución, facultad, programa y rango de periodos. Sedga calcula el resultado semestre a semestre a partir de la información cargada.</p>
         </div>
 
-        <div class="row-split">
           <div class="panel">
             <div class="panel-head"><h2>Parámetros de la consulta</h2></div>
             <div class="panel-body">
@@ -1077,19 +1083,6 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
               </form>
             </div>
           </div>
-
-          <div class="panel">
-            <div class="panel-head"><h2>Resultado</h2></div>
-            <div class="panel-body">
-              <div class="result-card">
-                <div class="result-row"><span class="l">Tasa consultada</span><span class="v" id="r-nombre">—</span></div>
-                <div class="result-row"><span class="l">Resultado · último semestre</span><span class="v" id="r-valor">—</span></div>
-                <div class="result-row"><span class="l" id="r-base-label">Base utilizada</span><span class="v" id="r-base">—</span></div>
-                <div class="result-row"><span class="l" id="r-conteo-label">Conteo utilizado</span><span class="v" id="r-conteo">—</span></div>
-              </div>
-            </div>
-          </div>
-        </div>
 
         <div class="panel">
           <div class="panel-head">
@@ -2374,8 +2367,6 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
   function syncRateFields(){
     var code = document.getElementById('f-tasa').value;
     var r = RATES[code];
-    document.getElementById('r-base-label').textContent = r.base;
-    document.getElementById('r-conteo-label').textContent = r.conteo;
     document.getElementById('legend-base-label').textContent = r.base;
     document.getElementById('legend-conteo-label').textContent = r.conteo;
     document.getElementById('th-estado').textContent = 'Estado';
@@ -2459,11 +2450,6 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
     var magnitude = magnitudeForSelection(programa, candidatos);
     var serie = generateSeries(codigo, institucion, facultad, programa, periodos, magnitude);
     var ultimo = serie[serie.length-1];
-
-    document.getElementById('r-nombre').textContent = codigo+' — '+RATES[codigo].nombre;
-    document.getElementById('r-valor').textContent = ultimo.valor.toFixed(2)+'%';
-    document.getElementById('r-base').textContent = fmtNum.format(ultimo.base);
-    document.getElementById('r-conteo').textContent = fmtNum.format(ultimo.conteo);
 
     renderQuantityChart(serie);
     renderPercentChart(serie, codigo);
