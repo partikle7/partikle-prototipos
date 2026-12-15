@@ -2662,8 +2662,8 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
     return total || 200;
   }
 
-  function generateSeries(codigo, institucion, facultad, programa, periodos, magnitude){
-    var rnd = seededRandom(codigo+'|'+institucion+'|'+facultad+'|'+programa);
+  function generateSeries(codigo, institucion, facultad, programa, periodos, magnitude, filtroKey){
+    var rnd = seededRandom(codigo+'|'+institucion+'|'+facultad+'|'+programa+'|'+(filtroKey||''));
     magnitude = magnitude || (PROGRAM_MAGNITUDE[programa] || 200);
     var range = RATE_PCT_RANGE[codigo] || [10,30];
     return periodos.map(function(periodo){
@@ -2674,8 +2674,8 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
     });
   }
 
-  function generateStudentList(codigo, institucion, facultad, programa, periodo, count, candidatos){
-    var rnd = seededRandom('alumnos|'+codigo+'|'+institucion+'|'+facultad+'|'+programa+'|'+periodo);
+  function generateStudentList(codigo, institucion, facultad, programa, periodo, count, candidatos, filtroKey){
+    var rnd = seededRandom('alumnos|'+codigo+'|'+institucion+'|'+facultad+'|'+programa+'|'+periodo+'|'+(filtroKey||''));
     var n = Math.min(count, 200);
     var list = [];
     for(var i=0;i<n;i++){
@@ -2699,19 +2699,21 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
     var nivel = document.getElementById('f-nivel').value;
     var programa = document.getElementById('f-programa').value;
     var candidatos = programsForFilters(facultad, metodologia, modalidad, nivel);
+    var filtroKey = metodologia+'|'+modalidad+'|'+nivel;
     var desde = document.getElementById('f-periodo-desde').value;
     var hasta = document.getElementById('f-periodo-hasta').value;
     var iDesde = SEMESTERS.indexOf(desde), iHasta = SEMESTERS.indexOf(hasta);
     if(iDesde > iHasta){ var tmp = iDesde; iDesde = iHasta; iHasta = tmp; }
     var periodos = SEMESTERS.slice(iDesde, iHasta+1);
     var magnitude = magnitudeForSelection(programa, candidatos);
-    var serie = generateSeries(codigo, institucion, facultad, programa, periodos, magnitude);
+    var serie = generateSeries(codigo, institucion, facultad, programa, periodos, magnitude, filtroKey);
     var ultimo = serie[serie.length-1];
 
     renderQuantityChart(serie);
     renderPercentChart(serie, codigo);
-    renderStudentsTable(codigo, institucion, facultad, programa, ultimo, candidatos);
-    if(!silent) toast(codigo+' consultada para '+(programa || 'todos los programas')+' ('+institucion+'): '+ultimo.valor.toFixed(2)+'% en '+ultimo.periodo);
+    renderStudentsTable(codigo, institucion, facultad, programa, ultimo, candidatos, filtroKey);
+    var programaLabel = programa || aggregateProgramaLabel(modalidad, nivel).toLowerCase();
+    if(!silent) toast(codigo+' consultada para '+programaLabel+' ('+institucion+'): '+ultimo.valor.toFixed(2)+'% en '+ultimo.periodo);
   }
 
   document.getElementById('rate-form').addEventListener('submit', function(e){
@@ -2735,10 +2737,10 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
   var studentsBadgeClass = 'ok';
   var studentsPage = 1;
 
-  function renderStudentsTable(codigo, institucion, facultad, programa, ultimo, candidatos){
+  function renderStudentsTable(codigo, institucion, facultad, programa, ultimo, candidatos, filtroKey){
     studentsEtiqueta = RATES[codigo].etiqueta;
     studentsBadgeClass = RATES[codigo].grupo==='permanencia' ? 'ok' : 'err';
-    studentsList = generateStudentList(codigo, institucion, facultad, programa, ultimo.periodo, ultimo.conteo, candidatos);
+    studentsList = generateStudentList(codigo, institucion, facultad, programa, ultimo.periodo, ultimo.conteo, candidatos, filtroKey);
     studentsPage = 1;
     document.getElementById('students-title').textContent = 'Estudiantes · '+studentsEtiqueta+'s en '+ultimo.periodo;
     document.getElementById('students-hint').textContent = fmtNum.format(ultimo.conteo)+' estudiantes en total'+(ultimo.conteo>studentsList.length ? ' · mostrando los primeros '+studentsList.length : '');
