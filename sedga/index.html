@@ -337,7 +337,7 @@ tbody tr:last-child td{ border-bottom:none; }
 
 /* ---- Select personalizado: reemplaza el <select> nativo visualmente, el <select> original queda oculto y sigue manejando el valor ---- */
 .cs-select{ position:relative; width:100%; }
-.cs-select .cs-native{ position:absolute; top:0; left:0; width:1px; height:1px; opacity:0; pointer-events:none; border:0; padding:0; margin:0; }
+.cs-native{ position:absolute; top:0; left:0; width:1px; height:1px; opacity:0; pointer-events:none; border:0; padding:0; margin:0; }
 .cs-select-btn{
   width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px;
   padding:9px 11px; border-radius:8px; border:1px solid var(--border);
@@ -1242,9 +1242,18 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
     var wrap = document.createElement('div');
     wrap.className = 'cs-select';
     sel.parentNode.insertBefore(wrap, sel);
-    wrap.appendChild(sel);
     sel.classList.add('cs-native');
     sel.tabIndex = -1;
+    // Si el <select> vive dentro de un <label>, un clic en el texto del label
+    // reenvía un clic nativo al primer control etiquetable que encuentre, aunque
+    // esté oculto, y abre su lista nativa. Lo sacamos del <label> (como hermano,
+    // dentro del mismo contenedor) para romper esa asociación implícita.
+    var labelEl = sel.closest('label');
+    if(labelEl){
+      labelEl.parentNode.insertBefore(sel, labelEl.nextSibling);
+    } else {
+      wrap.appendChild(sel);
+    }
 
     var btn = document.createElement('button');
     btn.type = 'button';
