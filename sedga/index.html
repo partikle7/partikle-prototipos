@@ -552,6 +552,9 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
 .cs-programa-filters .seg{ flex-wrap:wrap; }
 .cs-select-opt-list{ display:flex; flex-direction:column; gap:2px; max-height:220px; overflow-y:auto; }
 
+.result-value{ font-family:'IBM Plex Mono',monospace; font-weight:700; font-size:1.05rem; color:var(--accent-strong); }
+.result-caption{ margin:14px 0 0; font-size:0.82rem; color:var(--text-muted); line-height:1.6; }
+
 .toast{
   position:fixed; bottom:calc(22px + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%) translateY(20px);
   background:var(--text); color:var(--bg); padding:11px 18px; border-radius:10px; font-size:0.85rem; font-weight:500;
@@ -1121,6 +1124,36 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
               </form>
             </div>
           </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Resultado</h2>
+              <div class="hint" id="result-subtitle">Consulta una tasa para ver el resultado aquí.</div>
+            </div>
+          </div>
+          <div class="panel-body table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tasa consultada</th>
+                  <th id="result-th-periodo">Resultado</th>
+                  <th id="result-th-base">Base</th>
+                  <th id="result-th-conteo">Conteo</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td id="r-nombre">—</td>
+                  <td><span class="result-value" id="r-valor">—</span></td>
+                  <td class="mono" id="r-base">—</td>
+                  <td class="mono" id="r-conteo">—</td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="result-caption" id="result-caption"></p>
+          </div>
+        </div>
 
         <div class="panel">
           <div class="panel-head">
@@ -2708,11 +2741,24 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
     var magnitude = magnitudeForSelection(programa, candidatos);
     var serie = generateSeries(codigo, institucion, facultad, programa, periodos, magnitude, filtroKey);
     var ultimo = serie[serie.length-1];
+    var r = RATES[codigo];
+    var programaLabel = programa || aggregateProgramaLabel(modalidad, nivel).toLowerCase();
+
+    document.getElementById('r-nombre').textContent = codigo+' — '+r.nombre;
+    document.getElementById('r-valor').textContent = ultimo.valor.toFixed(2)+'%';
+    document.getElementById('r-base').textContent = fmtNum.format(ultimo.base);
+    document.getElementById('r-conteo').textContent = fmtNum.format(ultimo.conteo);
+    document.getElementById('result-th-periodo').textContent = 'Resultado en '+ultimo.periodo;
+    document.getElementById('result-th-base').textContent = r.base;
+    document.getElementById('result-th-conteo').textContent = r.conteo;
+    document.getElementById('result-subtitle').textContent = institucion+' · '+programaLabel;
+    document.getElementById('result-caption').textContent =
+      'El periodo '+ultimo.periodo+' es el más reciente dentro del rango consultado ('+periodos[0]+' a '+periodos[periodos.length-1]+'). '+
+      'La tasa se calcula como "'+r.conteo+'" dividido entre "'+r.base+'", multiplicado por 100.';
 
     renderQuantityChart(serie);
     renderPercentChart(serie, codigo);
     renderStudentsTable(codigo, institucion, facultad, programa, ultimo, candidatos, filtroKey);
-    var programaLabel = programa || aggregateProgramaLabel(modalidad, nivel).toLowerCase();
     if(!silent) toast(codigo+' consultada para '+programaLabel+' ('+institucion+'): '+ultimo.valor.toFixed(2)+'% en '+ultimo.periodo);
   }
 
