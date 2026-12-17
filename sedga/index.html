@@ -1139,7 +1139,7 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
               <thead>
                 <tr>
                   <th>Tasa consultada</th>
-                  <th id="result-th-periodo">T</th>
+                  <th id="result-th-periodo">Último periodo (T)</th>
                   <th id="result-th-pct">%</th>
                   <th id="result-th-conteo">N°</th>
                   <th id="result-th-base">Base</th>
@@ -2754,7 +2754,7 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
     document.getElementById('r-valor').textContent = ultimo.valor.toFixed(2)+'%';
     document.getElementById('r-conteo').textContent = fmtNum.format(ultimo.conteo);
     document.getElementById('r-base').textContent = fmtNum.format(ultimo.base);
-    document.getElementById('result-th-periodo').textContent = 'T: '+ultimo.periodo;
+    document.getElementById('result-th-periodo').textContent = 'Último periodo (T): '+ultimo.periodo;
     document.getElementById('result-th-pct').textContent = '% '+etiquetaPlural+' en T';
     document.getElementById('result-th-conteo').textContent = 'N° '+etiquetaPlural+' en T';
     document.getElementById('result-th-base').textContent = r.baseCorta;
