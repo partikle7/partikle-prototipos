@@ -1139,17 +1139,19 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
               <thead>
                 <tr>
                   <th>Tasa consultada</th>
-                  <th id="result-th-periodo">Resultado</th>
+                  <th id="result-th-periodo">T</th>
+                  <th id="result-th-pct">%</th>
+                  <th id="result-th-conteo">N°</th>
                   <th id="result-th-base">Base</th>
-                  <th id="result-th-conteo">Conteo</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td id="r-nombre">—</td>
+                  <td class="mono" id="r-periodo">—</td>
                   <td><span class="result-value" id="r-valor">—</span></td>
-                  <td class="mono" id="r-base">—</td>
                   <td class="mono" id="r-conteo">—</td>
+                  <td class="mono" id="r-base">—</td>
                 </tr>
               </tbody>
             </table>
@@ -2425,20 +2427,21 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
   /* ---------------- Cálculo de tasas (metodología SPADIES) ---------------- */
   var RATES = {
     TAI:   { nombre:'Tasa de Ausencia Intersemestral',
-             base:'Matriculados en el periodo anterior (t-1)', conteo:'Ausentes en el periodo actual (t)', etiqueta:'Ausente', grupo:'riesgo' },
+             base:'Matriculados en el periodo anterior (t-1)', baseCorta:'Matriculados en T-1', conteo:'Ausentes en el periodo actual (t)', etiqueta:'Ausente', grupo:'riesgo' },
     TDA:   { nombre:'Tasa de Deserción Anual',
-             base:'Matriculados dos periodos atrás (t-2)', conteo:'Desertores confirmados en el periodo', etiqueta:'Desertor', grupo:'riesgo' },
+             base:'Matriculados dos periodos atrás (t-2)', baseCorta:'Matriculados en T-2', conteo:'Desertores confirmados en el periodo', etiqueta:'Desertor', grupo:'riesgo' },
     TDC:   { nombre:'Tasa de Deserción por Cohorte',
-             base:'Primíparos de la cohorte', conteo:'Desertores acumulados hasta el semestre s', etiqueta:'Desertor', grupo:'riesgo' },
+             base:'Primíparos de la cohorte', baseCorta:'Primíparos de la cohorte', conteo:'Desertores acumulados hasta el semestre s', etiqueta:'Desertor', grupo:'riesgo' },
     TDPA:  { nombre:'Tasa de Deserción Promedio Acumulada',
-             base:'Primíparos acumulados de todas las cohortes', conteo:'Desertores acumulados de todas las cohortes', etiqueta:'Desertor', grupo:'riesgo' },
+             base:'Primíparos acumulados de todas las cohortes', baseCorta:'Primíparos acumulados', conteo:'Desertores acumulados de todas las cohortes', etiqueta:'Desertor', grupo:'riesgo' },
     TDP_2_8:{ nombre:'Tasa de Deserción por Periodo (legado 2.8)',
-             base:'Matriculados no graduados en t-2', conteo:'Desertores identificados en el periodo', etiqueta:'Desertor', grupo:'riesgo' },
+             base:'Matriculados no graduados en t-2', baseCorta:'No graduados en T-2', conteo:'Desertores identificados en el periodo', etiqueta:'Desertor', grupo:'riesgo' },
     TGA:   { nombre:'Tasa de Graduación Acumulada',
-             base:'Primíparos acumulados de todas las cohortes', conteo:'Graduados acumulados hasta el semestre s', etiqueta:'Graduado', grupo:'permanencia' },
+             base:'Primíparos acumulados de todas las cohortes', baseCorta:'Primíparos acumulados', conteo:'Graduados acumulados hasta el semestre s', etiqueta:'Graduado', grupo:'permanencia' },
     TS:    { nombre:'Tasa de Supervivencia',
-             base:'Primíparos de las cohortes consideradas', conteo:'Matriculados en el semestre s', etiqueta:'Matriculado', grupo:'permanencia' }
+             base:'Primíparos de las cohortes consideradas', baseCorta:'Primíparos de la cohorte', conteo:'Matriculados en el semestre s', etiqueta:'Matriculado', grupo:'permanencia' }
   };
+  var ETIQUETA_PLURAL = {Ausente:'Ausentes', Desertor:'Desertores', Graduado:'Graduados', Matriculado:'Matriculados'};
   var SEMESTERS = ['2021-2','2022-1','2022-2','2023-1','2023-2','2024-1','2024-2','2025-1'];
   var INSTITUCIONES = ['Sede Bogotá','Sede Medellín','Sede Cali'];
   var FACULTADES = {
@@ -2745,13 +2748,16 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
     var r = RATES[codigo];
     var programaLabel = programa || aggregateProgramaLabel(modalidad, nivel).toLowerCase();
 
+    var etiquetaPlural = ETIQUETA_PLURAL[r.etiqueta] || r.etiqueta;
     document.getElementById('r-nombre').textContent = codigo+' — '+r.nombre;
+    document.getElementById('r-periodo').textContent = ultimo.periodo;
     document.getElementById('r-valor').textContent = ultimo.valor.toFixed(2)+'%';
-    document.getElementById('r-base').textContent = fmtNum.format(ultimo.base);
     document.getElementById('r-conteo').textContent = fmtNum.format(ultimo.conteo);
-    document.getElementById('result-th-periodo').textContent = 'Resultado en '+ultimo.periodo;
-    document.getElementById('result-th-base').textContent = r.base;
-    document.getElementById('result-th-conteo').textContent = r.conteo;
+    document.getElementById('r-base').textContent = fmtNum.format(ultimo.base);
+    document.getElementById('result-th-periodo').textContent = 'T: '+ultimo.periodo;
+    document.getElementById('result-th-pct').textContent = '% '+etiquetaPlural+' en T';
+    document.getElementById('result-th-conteo').textContent = 'N° '+etiquetaPlural+' en T';
+    document.getElementById('result-th-base').textContent = r.baseCorta;
     document.getElementById('result-subtitle').textContent = institucion+' · '+programaLabel;
 
     renderQuantityChart(serie);
@@ -2786,7 +2792,7 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
     studentsBadgeClass = RATES[codigo].grupo==='permanencia' ? 'ok' : 'err';
     studentsList = generateStudentList(codigo, institucion, facultad, programa, ultimo.periodo, ultimo.conteo, candidatos, filtroKey);
     studentsPage = 1;
-    document.getElementById('students-title').textContent = 'Estudiantes · '+studentsEtiqueta+'s en '+ultimo.periodo;
+    document.getElementById('students-title').textContent = 'Estudiantes · '+(ETIQUETA_PLURAL[studentsEtiqueta]||studentsEtiqueta)+' en '+ultimo.periodo;
     document.getElementById('students-hint').textContent = fmtNum.format(ultimo.conteo)+' estudiantes en total'+(ultimo.conteo>studentsList.length ? ' · mostrando los primeros '+studentsList.length : '');
     renderStudentsPage();
   }
