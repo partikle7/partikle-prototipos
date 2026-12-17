@@ -552,8 +552,10 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
 .cs-programa-filters .seg{ flex-wrap:wrap; }
 .cs-select-opt-list{ display:flex; flex-direction:column; gap:2px; max-height:220px; overflow-y:auto; }
 
-.result-value{ font-family:'IBM Plex Mono',monospace; font-weight:700; font-size:1.05rem; color:var(--accent-strong); }
-.result-caption{ margin:14px 0 0; font-size:0.82rem; color:var(--text-muted); line-height:1.6; }
+.result-table{ font-size:0.78rem; }
+.result-table thead th{ font-size:0.64rem; padding:0 10px 7px; font-weight:600; }
+.result-table tbody td{ padding:8px 10px; }
+.result-value{ font-family:'IBM Plex Mono',monospace; font-weight:700; font-size:0.92rem; color:var(--accent-strong); }
 
 .toast{
   position:fixed; bottom:calc(22px + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%) translateY(20px);
@@ -1133,7 +1135,7 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
             </div>
           </div>
           <div class="panel-body table-scroll">
-            <table>
+            <table class="result-table">
               <thead>
                 <tr>
                   <th>Tasa consultada</th>
@@ -1151,7 +1153,6 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
                 </tr>
               </tbody>
             </table>
-            <p class="result-caption" id="result-caption"></p>
           </div>
         </div>
 
@@ -2752,9 +2753,6 @@ label{ font-size:0.78rem; font-weight:600; color:var(--text-muted); display:flex
     document.getElementById('result-th-base').textContent = r.base;
     document.getElementById('result-th-conteo').textContent = r.conteo;
     document.getElementById('result-subtitle').textContent = institucion+' · '+programaLabel;
-    document.getElementById('result-caption').textContent =
-      'El periodo '+ultimo.periodo+' es el más reciente dentro del rango consultado ('+periodos[0]+' a '+periodos[periodos.length-1]+'). '+
-      'La tasa se calcula como "'+r.conteo+'" dividido entre "'+r.base+'", multiplicado por 100.';
 
     renderQuantityChart(serie);
     renderPercentChart(serie, codigo);
