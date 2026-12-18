@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía de flujo de Levexa</title>
+<meta name="claude:search" content="Guía gráfica del prototipo Levexa, una plataforma de examen adaptativo de inglés. Muestra quién hace qué en cada rol, el ciclo de una licencia, el examen por partes, el acceso desde ABBLO y una lista de pruebas de principio a fin con casillas de avance. Parece un manual visual con diagramas y pestañas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Idea de diseño: manual visual en morado Levexa, con diagramas SVG grandes y una lista de pruebas con casillas. Carriles horizontales para los roles. */
+:root{
+  --bg:#f6f1fb; --card:#ffffff; --ink:#1d1030; --muted:#645878; --line:#e0d2f0;
+  --brand:#9b0feb; --brand-ink:#6a0da8; --deep:#311b4c; --lime:#c5fc0b; --soft:#f1e8f7;
+  --ok:#2f7a00; --bad:#d10a5c; --warn:#8a5a00; --lane-a:#fbf8fe; --lane-b:#f3eaf9;
+  --f-display:'Montserrat','Segoe UI',system-ui,sans-serif; --f-body:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --shadow:0 14px 34px -24px rgba(49,27,76,.55),0 1px 2px rgba(49,27,76,.08);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#150b24; --card:#221434; --ink:#f3ecfb; --muted:#b9abd0; --line:#3c2958;
+  --brand:#c27bfc; --brand-ink:#dcb8ff; --deep:#0f0719; --soft:#2d1b45; --ok:#8fd14a; --bad:#ff6fa6; --warn:#ffcf6b; --lane-a:#1b102b; --lane-b:#241638; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#150b24; --card:#221434; --ink:#f3ecfb; --muted:#b9abd0; --line:#3c2958;
+  --brand:#c27bfc; --brand-ink:#dcb8ff; --deep:#0f0719; --soft:#2d1b45; --ok:#8fd14a; --bad:#ff6fa6; --warn:#ffcf6b; --lane-a:#1b102b; --lane-b:#241638; color-scheme:dark;}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 var(--f-body)}
+h1,h2,h3{font-family:var(--f-display);margin:0;letter-spacing:-.02em;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(1.9rem,4.5vw,2.8rem);font-weight:800}
+h2{font-size:clamp(1.4rem,3vw,1.9rem);font-weight:800}
+h3{font-size:1.05rem;font-weight:700}
+p{margin:0 0 10px}
+a{color:var(--brand-ink)}
+code,.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:.88em}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:8px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+header.top{background:var(--deep);color:#fff;padding:34px 0 26px;position:relative;overflow:hidden}
+header.top::before{content:"";position:absolute;right:-80px;top:-100px;width:380px;height:380px;border-radius:50%;background:radial-gradient(circle,rgba(194,123,252,.55),transparent 68%)}
+header.top .wrap{position:relative}
+.brand{display:flex;align-items:center;gap:10px;font:800 1.25rem var(--f-display);margin-bottom:14px}
+.logo{width:36px;height:36px;border-radius:12px;background:var(--lime);color:var(--deep);display:grid;place-items:center;transform:rotate(-8deg);box-shadow:0 3px 0 #8fc400}
+header.top p{color:#e4d6f2;max-width:62ch;margin:10px 0 18px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1.5px solid rgba(255,255,255,.4);color:#fff;background:transparent;border-radius:99px;padding:9px 18px;font:700 .9rem var(--f-body);text-decoration:none;cursor:pointer;min-height:42px}
+.btn.lime{background:var(--lime);color:#311b4c;border-color:transparent}
+.btn.sm{min-height:34px;padding:5px 14px;font-size:.82rem}
+.btn.line{color:var(--brand-ink);border-color:var(--line);background:var(--card)}
+nav.pills{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.pills .wrap{display:flex;gap:8px;overflow-x:auto;padding-top:10px;padding-bottom:10px}
+nav.pills a{white-space:nowrap;text-decoration:none;font-weight:700;font-size:.86rem;color:var(--muted);padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card)}
+nav.pills a:hover{color:var(--brand-ink);border-color:var(--brand)}
+section.blk{padding:42px 0 6px}
+section.blk>.wrap>p.lead{color:var(--muted);max-width:68ch;margin:8px 0 18px}
+.eyebrow{font:800 .72rem var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--brand-ink);margin-bottom:6px}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px;box-shadow:var(--shadow);overflow-x:auto}
+figure svg{display:block;width:100%;min-width:760px;height:auto}
+figcaption{color:var(--muted);font-size:.9rem;padding:10px 6px 2px;max-width:80ch}
+/* diagramas */
+.lane-a{fill:var(--lane-a)} .lane-b{fill:var(--lane-b)}
+.lane-t{fill:var(--brand-ink);font:800 11px var(--f-body);letter-spacing:.06em;text-transform:uppercase}
+.nd rect{fill:var(--card);stroke:var(--brand);stroke-width:1.6}
+.nd.soft rect{stroke-dasharray:5 4;stroke:var(--muted)}
+.nd text{fill:var(--ink);font:600 12px var(--f-body)}
+.nd .num{fill:var(--lime);stroke:none}
+.nd .numt{fill:#311b4c;font:800 11px var(--f-display);text-anchor:middle}
+.nd{cursor:pointer}
+.nd:hover rect:first-child,.nd:focus rect:first-child{fill:var(--soft)}
+.ar{stroke:var(--brand);stroke-width:1.8;fill:none}
+.ar.dash{stroke-dasharray:6 4;stroke:var(--muted)}
+.arh{fill:var(--brand)}
+.alb{fill:var(--muted);font:600 11px var(--f-body)}
+.st rect{fill:var(--card);stroke:var(--brand);stroke-width:2}
+.st.ok rect{stroke:var(--ok)} .st.bad rect{stroke:var(--bad)} .st.warn rect{stroke:var(--warn)}
+.st text{fill:var(--ink);font:700 13px var(--f-display);text-anchor:middle}
+.st .sub{font:500 11px var(--f-body);fill:var(--muted)}
+.lifeline{stroke:var(--line);stroke-width:2;stroke-dasharray:4 4}
+.actor rect{fill:var(--deep)} .actor text{fill:#fff;font:800 13px var(--f-display);text-anchor:middle}
+.msg{stroke:var(--brand);stroke-width:1.7;fill:none}
+.msg.rt{stroke:var(--ok)}
+.mt{fill:var(--ink);font:600 12px var(--f-body)}
+.mn{fill:var(--lime);stroke:none}.mnt{fill:#311b4c;font:800 10px var(--f-display);text-anchor:middle}
+.selfbox{fill:var(--soft);stroke:var(--brand);stroke-width:1.5}
+.band{fill:var(--soft)}
+.bandt{fill:var(--brand-ink);font:800 11px var(--f-body);letter-spacing:.08em;text-transform:uppercase}
+/* tarjetas */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:var(--shadow)}
+.card h3{margin-bottom:6px}
+.card ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:.92rem}
+.card .who{font:700 .78rem var(--f-body);color:var(--brand-ink);display:block;margin-bottom:4px}
+.chip{display:inline-block;background:var(--soft);color:var(--brand-ink);border-radius:99px;padding:2px 10px;font:700 .76rem var(--f-body)}
+/* pruebas */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 14px}
+.tab{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:8px 14px;font:700 .86rem var(--f-body);cursor:pointer;display:grid;gap:2px;text-align:left}
+.tab small{font-weight:600;color:var(--muted)}
+.tab[aria-selected="true"]{border-color:var(--brand);background:var(--soft)}
+.progress{display:flex;align-items:center;gap:12px;margin:6px 0 4px;flex-wrap:wrap}
+.bar{flex:1;min-width:180px;height:12px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--lime));border-radius:99px;transition:width .3s}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow)}
+.panel .head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.acct{display:inline-flex;align-items:center;gap:8px;background:var(--soft);border-radius:99px;padding:4px 6px 4px 14px;font:600 .84rem var(--f-body)}
+.acct button{border:0;background:var(--brand);color:#fff;border-radius:99px;padding:4px 12px;font:700 .76rem var(--f-body);cursor:pointer}
+ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+ol.steps li{border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--card);transition:background .2s,border-color .2s}
+ol.steps li.done{background:var(--soft);border-color:var(--brand)}
+ol.steps label{display:grid;grid-template-columns:auto auto 1fr;gap:10px;align-items:start;cursor:pointer}
+ol.steps input{width:20px;height:20px;margin-top:2px;accent-color:var(--brand)}
+.num{font:700 .82rem 'IBM Plex Mono',monospace;color:var(--brand-ink);background:var(--soft);border-radius:8px;padding:1px 8px;margin-top:1px}
+.see{margin:6px 0 0 62px;color:var(--muted);font-size:.92rem}
+.see::before{content:"Debes ver: ";font-weight:700;color:var(--ok)}
+li.done .do{text-decoration:none}
+.muted{color:var(--muted)}
+pre{background:var(--deep);color:#e9dcfa;border-radius:14px;padding:12px 14px;overflow:auto;font:400 .8rem/1.55 'IBM Plex Mono',monospace;margin:8px 0}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:800 .72rem var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:18px}
+footer{padding:36px 0 60px;color:var(--muted);font-size:.9rem}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,150%);background:var(--deep);color:#fff;padding:9px 18px;border-radius:99px;font-weight:700;transition:transform .25s;z-index:30}
+.toast.show{transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:640px){.see{margin-left:0}ol.steps label{grid-template-columns:auto 1fr}.num{grid-column:2}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><span class="logo" aria-hidden="true">L</span>Levexa · prototipo</div>
+    <h1>Cómo funciona Levexa y cómo probarlo de principio a fin</h1>
+    <p>Un solo recorrido visual: quién hace qué, cómo viaja una licencia, cómo es el examen por dentro, qué pasa cuando el estudiante llega desde ABBLO y una lista de pruebas con casillas para ir marcando.</p>
+    <div class="btns">
+      <a class="btn lime" href="https://partikle7.github.io/partikle-prototipos/levexa/" target="_blank" rel="noopener">Abrir Levexa</a>
+      <a class="btn" href="https://partikle7.github.io/partikle-prototipos/levexa/abblo.html" target="_blank" rel="noopener">Abrir simulador de ABBLO</a>
+      <a class="btn" href="#pruebas">Ir a las pruebas</a>
+    </div>
+  </div>
+</header>
+<nav class="pills" aria-label="Secciones"><div class="wrap">
+  <a href="#mapa">Mapa general</a><a href="#roles">Qué ve cada rol</a><a href="#licencia">Ciclo de la licencia</a><a href="#examen">El examen</a><a href="#abblo">Acceso desde ABBLO</a><a href="#pruebas">Pruebas de 0 a 100</a><a href="#cuentas">Cuentas y archivos</a>
+</div></nav>
+
+<main>
+<section class="blk" id="mapa"><div class="wrap">
+  <div class="eyebrow">Visión general</div>
+  <h2>El mapa completo en una imagen</h2>
+  <p class="lead">Cada carril es un rol. Los números siguen el orden natural de una prueba completa. Toca cualquier caja para saltar a su fase en la lista de pruebas.</p>
+  <figure>
+    <svg viewBox="0 0 1060 590" role="img" aria-label="Carriles por rol: la plataforma crea organizaciones y lotes, la organización registra candidatos y asigna licencias, el candidato inicia y presenta el examen, la organización ve resultados y el candidato su certificado; Levexa da licencias a independientes y ABBLO envía estudiantes y recibe su nivel." id="map">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="arh"/></marker></defs>
+      <rect class="lane-a" x="0" y="20" width="1060" height="100" rx="14"/>
+      <rect class="lane-b" x="0" y="140" width="1060" height="100" rx="14"/>
+      <rect class="lane-a" x="0" y="260" width="1060" height="100" rx="14"/>
+      <rect class="lane-b" x="0" y="380" width="1060" height="100" rx="14"/>
+      <rect class="lane-a" x="0" y="500" width="1060" height="80" rx="14"/>
+      <text class="lane-t" x="14" y="62">Administrador</text><text class="lane-t" x="14" y="78">de plataforma</text>
+      <text class="lane-t" x="14" y="182">Administrador</text><text class="lane-t" x="14" y="198">de organización</text>
+      <text class="lane-t" x="14" y="312">Candidato</text>
+      <text class="lane-t" x="14" y="432">Levexa ·</text><text class="lane-t" x="14" y="448">independientes</text>
+      <text class="lane-t" x="14" y="542">ABBLO</text>
+      <!-- flechas -->
+      <path class="ar" d="M300 70H330" marker-end="url(#ah)"/>
+      <path class="ar" d="M405 92V178" marker-end="url(#ah)"/><text class="alb" x="412" y="140">lote listo</text>
+      <path class="ar" d="M480 200H510" marker-end="url(#ah)"/>
+      <path class="ar" d="M585 222V298" marker-end="url(#ah)"/><text class="alb" x="592" y="262">licencia lista</text>
+      <path class="ar" d="M660 320H690" marker-end="url(#ah)"/>
+      <path class="ar" d="M840 320H870" marker-end="url(#ah)"/>
+      <path class="ar" d="M765 298V252H945V222" marker-end="url(#ah)"/><text class="alb" x="800" y="244">resultado</text>
+      <path class="ar" d="M300 440H510" marker-end="url(#ah)"/><text class="alb" x="360" y="432">se registra solo</text>
+      <path class="ar" d="M585 418V342" marker-end="url(#ah)"/><text class="alb" x="592" y="388">entrega licencia</text>
+      <path class="ar" d="M300 550H330" marker-end="url(#ah)"/>
+      <path class="ar" d="M405 528V320H510" marker-end="url(#ah)"/><text class="alb" x="414" y="470">sesión firmada</text>
+      <path class="ar" d="M945 342V528" marker-end="url(#ah)"/><text class="alb" x="953" y="440">nivel y certificado</text>
+      <path class="ar dash" d="M660 80H800V296" marker-end="url(#ah)"/><text class="alb" x="670" y="74">prepara el examen</text>
+      <!-- nodos -->
+      <g class="nd" tabindex="0" role="link" data-go="1" aria-label="Fase 1"><rect x="150" y="48" width="150" height="44" rx="12"/><circle class="num" cx="150" cy="48" r="11"/><text class="numt" x="150" y="52">1</text><text x="225" y="74" text-anchor="middle">Crea la organización</text></g>
+      <g class="nd" tabindex="0" role="link" data-go="1" aria-label="Fase 1"><rect x="330" y="48" width="150" height="44" rx="12"/><circle class="num" cx="330" cy="48" r="11"/><text class="numt" x="330" y="52">2</text><text x="405" y="74" text-anchor="middle">Crea lotes de licencias</text></g>
+      <g class="nd soft" tabindex="0" role="link" data-go="1" aria-label="Fase 1"><rect x="510" y="48" width="150" height="44" rx="12"/><text x="585" y="68" text-anchor="middle">Banco de preguntas</text><text x="585" y="83" text-anchor="middle">y configuración</text></g>
+      <g class="nd" tabindex="0" role="link" data-go="2" aria-label="Fase 2"><rect x="330" y="178" width="150" height="44" rx="12"/><circle class="num" cx="330" cy="178" r="11"/><text class="numt" x="330" y="182">3</text><text x="405" y="197" text-anchor="middle">Registra candidatos</text><text x="405" y="212" text-anchor="middle">manual o Excel</text></g>
+      <g class="nd" tabindex="0" role="link" data-go="2" aria-label="Fase 2"><rect x="510" y="178" width="150" height="44" rx="12"/><circle class="num" cx="510" cy="178" r="11"/><text class="numt" x="510" y="182">4</text><text x="585" y="197" text-anchor="middle">Asigna licencias</text><text x="585" y="212" text-anchor="middle">manual, masiva o Excel</text></g>
+      <g class="nd" tabindex="0" role="link" data-go="4" aria-label="Fase 4"><rect x="870" y="178" width="150" height="44" rx="12"/><circle class="num" cx="870" cy="178" r="11"/><text class="numt" x="870" y="182">7</text><text x="945" y="197" text-anchor="middle">Ve resultados y</text><text x="945" y="212" text-anchor="middle">califica el Writing</text></g>
+      <g class="nd" tabindex="0" role="link" data-go="3" aria-label="Fase 3"><rect x="510" y="298" width="150" height="44" rx="12"/><circle class="num" cx="510" cy="298" r="11"/><text class="numt" x="510" y="302">5</text><text x="585" y="317" text-anchor="middle">Inicia el examen con</text><text x="585" y="332" text-anchor="middle">su licencia</text></g>
+      <g class="nd" tabindex="0" role="link" data-go="3" aria-label="Fase 3"><rect x="690" y="298" width="150" height="44" rx="12"/><circle class="num" cx="690" cy="298" r="11"/><text class="numt" x="690" y="302">6</text><text x="765" y="317" text-anchor="middle">Presenta las</text><text x="765" y="332" text-anchor="middle">4 partes</text></g>
+      <g class="nd" tabindex="0" role="link" data-go="3" aria-label="Fase 3"><rect x="870" y="298" width="150" height="44" rx="12"/><circle class="num" cx="870" cy="298" r="11"/><text class="numt" x="870" y="302">8</text><text x="945" y="317" text-anchor="middle">Ve su resultado</text><text x="945" y="332" text-anchor="middle">y su certificado</text></g>
+      <g class="nd" tabindex="0" role="link" data-go="5" aria-label="Fase 5"><rect x="150" y="418" width="150" height="44" rx="12"/><text x="225" y="437" text-anchor="middle">Candidato independiente</text><text x="225" y="452" text-anchor="middle">crea su cuenta</text></g>
+      <g class="nd" tabindex="0" role="link" data-go="5" aria-label="Fase 5"><rect x="510" y="418" width="150" height="44" rx="12"/><text x="585" y="437" text-anchor="middle">Admin de Levexa</text><text x="585" y="452" text-anchor="middle">«Dar licencia»</text></g>
+      <g class="nd" tabindex="0" role="link" data-go="6" aria-label="Fase 6"><rect x="150" y="528" width="150" height="44" rx="12"/><text x="225" y="547" text-anchor="middle">Estudiante entra</text><text x="225" y="562" text-anchor="middle">y ve cursos bloqueados</text></g>
+      <g class="nd" tabindex="0" role="link" data-go="6" aria-label="Fase 6"><rect x="330" y="528" width="150" height="44" rx="12"/><text x="405" y="547" text-anchor="middle">Pulsa «Presentar</text><text x="405" y="562" text-anchor="middle">examen en Levexa»</text></g>
+      <g class="nd" tabindex="0" role="link" data-go="6" aria-label="Fase 6"><rect x="870" y="528" width="150" height="44" rx="12"/><text x="945" y="547" text-anchor="middle">Recibe su nivel y se</text><text x="945" y="562" text-anchor="middle">desbloquean los cursos</text></g>
+    </svg>
+    <figcaption>Una licencia nace en un lote que crea la plataforma, la organización se la asigna a un candidato y el candidato la usa una sola vez. Los independientes viven bajo la organización Levexa y su administrador les da la licencia. Los estudiantes de ABBLO entran con una sesión firmada y su nivel vuelve a ABBLO.</figcaption>
+  </figure>
+</div></section>
+
+<section class="blk" id="roles"><div class="wrap">
+  <div class="eyebrow">Permisos</div>
+  <h2>Qué ve y qué hace cada rol</h2>
+  <p class="lead">Cada rol tiene un menú corto y concreto. Lo que no aparece en su menú no es suyo.</p>
+  <div class="cards">
+    <article class="card"><span class="who">admin@levexa.demo</span><h3>Administrador de plataforma</h3><ul><li>Organizaciones: detalle en ventana, contactos, estado</li><li>«Ver licencias»: lotes de cada organización y lotes nuevos</li><li>Banco de preguntas, con importación desde Excel</li><li>Configuración del examen y usuarios</li><li>Integración ABBLO</li></ul></article>
+    <article class="card"><span class="who">m.duarte@ejemplo.edu.co</span><h3>Administrador de organización</h3><ul><li>Ve los lotes de su organización, sin crearlos</li><li>Asigna licencias: una a una, por casillas o con Excel</li><li>Candidatos: alta manual o importación desde Excel</li><li>Resultados, Writing y certificados</li></ul></article>
+    <article class="card"><span class="who">v.rincon@levexa.demo</span><h3>Administrador de Levexa</h3><ul><li>Candidatos independientes, con su licencia dentro de cada uno</li><li>«Dar licencia» a un candidato</li><li>Resultados y certificados de los independientes</li></ul></article>
+    <article class="card"><span class="who">Candidato</span><h3>Candidato (de organización o independiente)</h3><ul><li>Un solo menú: «Realizar examen»</li><li>Su licencia se usa sola: botón «Iniciar examen»</li><li>Reanuda, ve su resultado y su certificado</li></ul></article>
+  </div>
+</div></section>
+
+<section class="blk" id="licencia"><div class="wrap">
+  <div class="eyebrow">Licencias</div>
+  <h2>Ciclo de vida de una licencia</h2>
+  <p class="lead">Cada licencia permite un solo examen. La organización la mueve entre estados; la fecha de vencimiento la apaga sola.</p>
+  <figure>
+    <svg viewBox="0 0 1000 330" role="img" aria-label="Estados de una licencia: disponible, asignada, consumida, revocada y vencida, con las acciones que las conectan.">
+      <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="arh"/></marker></defs>
+      <g class="st"><rect x="40" y="50" width="170" height="64" rx="16"/><text x="125" y="78">Disponible</text><text class="sub" x="125" y="98">en el lote, sin dueño</text></g>
+      <g class="st warn"><rect x="380" y="50" width="170" height="64" rx="16"/><text x="465" y="78">Asignada</text><text class="sub" x="465" y="98">a un candidato</text></g>
+      <g class="st ok"><rect x="740" y="50" width="200" height="64" rx="16"/><text x="840" y="78">Consumida</text><text class="sub" x="840" y="98">el candidato inició el examen</text></g>
+      <g class="st bad"><rect x="380" y="200" width="170" height="64" rx="16"/><text x="465" y="228">Revocada</text><text class="sub" x="465" y="248">bloqueada por la organización</text></g>
+      <g class="st bad"><rect x="740" y="200" width="200" height="64" rx="16"/><text x="840" y="228">Vencida</text><text class="sub" x="840" y="248">pasó la fecha del lote</text></g>
+      <path class="ar" d="M210 72H380" marker-end="url(#ah2)"/><text class="alb" x="256" y="66">Asignar</text>
+      <path class="ar" d="M380 98H210" marker-end="url(#ah2)"/><text class="alb" x="256" y="114">Liberar</text>
+      <path class="ar" d="M550 82H740" marker-end="url(#ah2)"/><text class="alb" x="580" y="76">Candidato pulsa «Iniciar examen»</text>
+      <path class="ar" d="M465 114V200" marker-end="url(#ah2)"/><text class="alb" x="474" y="162">Revocar</text>
+      <path class="ar" d="M380 224L170 118" marker-end="url(#ah2)"/><text class="alb" x="236" y="190">Reactivar</text>
+      <path class="ar dash" d="M550 120L745 205" marker-end="url(#ah2)"/><text class="alb" x="620" y="178">pasa la fecha</text>
+      <text class="alb" x="40" y="300">Reasignar cambia de candidato sin pasar por Disponible. Disponible también vence si pasa la fecha del lote.</text>
+    </svg>
+    <figcaption>Solo las licencias de un lote activo y vigente admiten acciones. Las licencias individuales de Levexa nacen ya asignadas al candidato.</figcaption>
+  </figure>
+</div></section>
+
+<section class="blk" id="examen"><div class="wrap">
+  <div class="eyebrow">Examen</div>
+  <h2>Cómo se recorre el examen</h2>
+  <p class="lead">Tres partes adaptativas, cada una con su reloj, y una tarea escrita que califica un docente. Dentro de una parte se puede volver atrás; entre partes no.</p>
+  <figure>
+    <svg viewBox="0 0 1040 330" role="img" aria-label="Recorrido del examen: inicio con la licencia, instrucciones, Use of English, Reading, Listening, Writing y resultado; con la opción de volver a preguntas anteriores dentro de cada parte y de salir y reanudar en cualquier momento.">
+      <defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="arh"/></marker></defs>
+      <g class="st"><rect x="10" y="50" width="120" height="64" rx="14"/><text x="70" y="78">Inicio</text><text class="sub" x="70" y="97">licencia lista</text></g>
+      <g class="st"><rect x="158" y="50" width="120" height="64" rx="14"/><text x="218" y="78">Instrucciones</text><text class="sub" x="218" y="97">confirma y empieza</text></g>
+      <g class="st warn"><rect x="306" y="50" width="120" height="64" rx="14"/><text x="366" y="78">Use of English</text><text class="sub" x="366" y="97">15–25 preguntas</text></g>
+      <g class="st warn"><rect x="454" y="50" width="120" height="64" rx="14"/><text x="514" y="78">Reading</text><text class="sub" x="514" y="97">10–20 preguntas</text></g>
+      <g class="st warn"><rect x="602" y="50" width="120" height="64" rx="14"/><text x="662" y="78">Listening</text><text class="sub" x="662" y="97">10–20 preguntas</text></g>
+      <g class="st"><rect x="750" y="50" width="120" height="64" rx="14"/><text x="810" y="78">Writing</text><text class="sub" x="810" y="97">una tarea escrita</text></g>
+      <g class="st ok"><rect x="898" y="50" width="130" height="64" rx="14"/><text x="963" y="78">Resultado</text><text class="sub" x="963" y="97">nivel y certificado</text></g>
+      <path class="ar" d="M130 82H158" marker-end="url(#ah3)"/><path class="ar" d="M278 82H306" marker-end="url(#ah3)"/><path class="ar" d="M426 82H454" marker-end="url(#ah3)"/><path class="ar" d="M574 82H602" marker-end="url(#ah3)"/><path class="ar" d="M722 82H750" marker-end="url(#ah3)"/><path class="ar" d="M870 82H898" marker-end="url(#ah3)"/>
+      <path class="ar" d="M570 148C570 190 296 190 296 148" /><path class="ar" d="M366 114V140"/>
+      <rect class="band" x="306" y="150" width="416" height="52" rx="12"/>
+      <text class="bandt" x="322" y="170">Dentro de cada parte adaptativa</text>
+      <text class="alb" x="322" y="190">← Anterior: revisa y cambia una respuesta; las siguientes se recalculan</text>
+      <rect class="band" x="10" y="226" width="1018" height="62" rx="12"/>
+      <text class="bandt" x="26" y="248">En cualquier momento del examen</text>
+      <text class="alb" x="26" y="270">«Salir del examen» o recargar la página deja el intento Interrumpido. En «Realizar examen» aparece «Reanudar examen» y retoma la parte en curso con las respuestas guardadas.</text>
+    </svg>
+    <figcaption>El tiempo lo manda cada parte. Al terminar Listening se pasa al Writing, que queda pendiente hasta que un docente lo califique; no cambia el nivel global.</figcaption>
+  </figure>
+</div></section>
+
+<section class="blk" id="abblo"><div class="wrap">
+  <div class="eyebrow">Integración</div>
+  <h2>El estudiante llega desde ABBLO</h2>
+  <p class="lead">ABBLO entrega una sesión firmada que dura 5 minutos. Levexa la valida en seis pasos, abre el examen sin pedir otra contraseña y devuelve el nivel. Los estudiantes externos pagan su curso en ABBLO y con eso reciben el certificado.</p>
+  <figure>
+    <svg viewBox="0 0 1040 700" role="img" aria-label="Secuencia entre el estudiante, ABBLO y Levexa: ingreso, cursos bloqueados, sesión firmada, validación en seis pasos, examen, resultado, desbloqueo y, para externos, pago del curso y certificado.">
+      <defs><marker id="ah4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="arh"/></marker></defs>
+      <g class="actor"><rect x="90" y="8" width="160" height="36" rx="10"/><text x="170" y="31">Estudiante</text></g>
+      <g class="actor"><rect x="440" y="8" width="160" height="36" rx="10"/><text x="520" y="31">ABBLO</text></g>
+      <g class="actor"><rect x="790" y="8" width="160" height="36" rx="10"/><text x="870" y="31">Levexa</text></g>
+      <line class="lifeline" x1="170" y1="44" x2="170" y2="690"/><line class="lifeline" x1="520" y1="44" x2="520" y2="690"/><line class="lifeline" x1="870" y1="44" x2="870" y2="690"/>
+      <g><path class="msg" d="M170 78H516" marker-end="url(#ah4)"/><circle class="mn" cx="190" cy="78" r="9"/><text class="mnt" x="190" y="81">1</text><text class="mt" x="206" y="70">Ingresa con su cuenta (LDAP, ABBLO o app de la organización)</text></g>
+      <g><path class="msg rt" d="M516 114H174" marker-end="url(#ah4)"/><circle class="mn" cx="498" cy="114" r="9"/><text class="mnt" x="498" y="117">2</text><text class="mt" x="206" y="106">Cursos bloqueados y banner de Levexa</text></g>
+      <g><path class="msg" d="M170 150H516" marker-end="url(#ah4)"/><circle class="mn" cx="190" cy="150" r="9"/><text class="mnt" x="190" y="153">3</text><text class="mt" x="206" y="142">Pulsa «Presentar examen en Levexa»</text></g>
+      <g><path class="msg" d="M520 190H866" marker-end="url(#ah4)"/><circle class="mn" cx="540" cy="190" r="9"/><text class="mnt" x="540" y="193">4</text><text class="mt" x="556" y="182">Sesión firmada en la dirección (vence en 5 min)</text></g>
+      <g><rect class="selfbox" x="700" y="212" width="320" height="108" rx="12"/><circle class="mn" cx="716" cy="228" r="9"/><text class="mnt" x="716" y="231">5</text><text class="mt" x="732" y="232">Levexa valida, en este orden:</text>
+        <text class="alb" x="716" y="250">1 formato · 2 firma · 3 vigencia</text><text class="alb" x="716" y="268">4 institución · 5 cuenta · 6 licencia</text><text class="alb" x="716" y="290">Si todo está bien: crea o enlaza la cuenta</text><text class="alb" x="716" y="306">y reserva la licencia (lote o individual).</text></g>
+      <g><path class="msg rt" d="M866 346H174" marker-end="url(#ah4)"/><circle class="mn" cx="848" cy="346" r="9"/><text class="mnt" x="848" y="349">6</text><text class="mt" x="206" y="338">Abre las instrucciones del examen, sin pedir otra contraseña</text></g>
+      <g><path class="msg" d="M170 384H866" marker-end="url(#ah4)"/><circle class="mn" cx="190" cy="384" r="9"/><text class="mnt" x="190" y="387">7</text><text class="mt" x="206" y="376">Presenta el examen (cuatro partes)</text></g>
+      <g><path class="msg rt" d="M866 424H524" marker-end="url(#ah4)"/><circle class="mn" cx="848" cy="424" r="9"/><text class="mnt" x="848" y="427">8</text><text class="mt" x="560" y="416">Resultado firmado: nivel, puntaje y certificado</text></g>
+      <g><path class="msg rt" d="M516 462H174" marker-end="url(#ah4)"/><circle class="mn" cx="498" cy="462" r="9"/><text class="mnt" x="498" y="465">9</text><text class="mt" x="206" y="454">Se desbloquean los cursos hasta su nivel</text></g>
+      <rect class="band" x="10" y="492" width="1020" height="26" rx="8"/><text class="bandt" x="24" y="510">Solo estudiantes externos</text>
+      <g><path class="msg" d="M170 556H516" marker-end="url(#ah4)"/><circle class="mn" cx="190" cy="556" r="9"/><text class="mnt" x="190" y="559">10</text><text class="mt" x="206" y="548">Elige un curso y paga</text></g>
+      <g><path class="msg" d="M520 596H866" marker-end="url(#ah4)"/><circle class="mn" cx="540" cy="596" r="9"/><text class="mnt" x="540" y="599">11</text><text class="mt" x="556" y="588">Aviso de pago del curso, firmado</text></g>
+      <g><path class="msg rt" d="M866 636H524" marker-end="url(#ah4)"/><circle class="mn" cx="848" cy="636" r="9"/><text class="mnt" x="848" y="639">12</text><text class="mt" x="560" y="628">Certificado emitido y su código de verificación</text></g>
+      <g><path class="msg rt" d="M516 676H174" marker-end="url(#ah4)"/><circle class="mn" cx="498" cy="676" r="9"/><text class="mnt" x="498" y="679">13</text><text class="mt" x="206" y="668">Botón «Ver certificado»: abre la verificación</text></g>
+    </svg>
+    <figcaption>Los estudiantes de IES y Colegios llegan hasta B1 y la institución paga los lotes; los de la app de una organización llegan hasta C1 y necesitan una licencia asignada de antemano. Los externos reciben una licencia individual al entrar y su certificado queda retenido hasta el pago.</figcaption>
+  </figure>
+  <div class="cards">
+    <article class="card"><h3>Si algo falla</h3><p class="muted">Levexa explica el motivo y ofrece volver a ABBLO: firma alterada, sesión vencida, institución desconocida o inactiva, cuenta inactiva, sin licencias, lote vencido, licencia revocada o vencida.</p></article>
+    <article class="card"><h3>Qué puedes simular</h3><p class="muted">En el panel «Simulador» de ABBLO: LDAP caído, firma alterada, sesión de 20 segundos o ya vencida, y la dirección de Levexa.</p></article>
+  </div>
+</div></section>
+
+<section class="blk" id="pruebas"><div class="wrap">
+  <div class="eyebrow">Lista de pruebas</div>
+  <h2>De 0 a 100, fase por fase</h2>
+  <p class="lead">Cada fase deja listos los datos de la siguiente. Marca los pasos a medida que los verificas: tu avance queda guardado en este navegador.</p>
+  <div class="progress"><b id="pg-text">0 de 0 pasos</b><div class="bar" aria-hidden="true"><i id="pg-bar"></i></div><button class="btn sm line" id="pg-reset" type="button">Reiniciar avance</button></div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Fases de prueba"></div>
+  <div class="panel" id="phase" role="tabpanel"></div>
+</div></section>
+
+<section class="blk" id="cuentas"><div class="wrap">
+  <div class="eyebrow">Datos de prueba</div>
+  <h2>Cuentas y archivos de ejemplo</h2>
+  <p class="lead">La contraseña de todas las cuentas es <code>Demo1234</code>. Antes de empezar, pulsa «Reiniciar datos de demo» en Levexa y «Reiniciar simulador» en ABBLO.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Rol</th><th>Correo</th><th>Para qué</th></tr></thead>
+    <tbody id="acc-rows"></tbody>
+  </table></div>
+  <div class="codehead"><h3>Ítems del banco (CSV de ejemplo)</h3><button class="btn sm line" data-copy="csv-items" type="button">Copiar</button></div>
+<pre id="csv-items">habilidad,nivel,subnivel,tipo,enunciado,opcion_a,opcion_b,opcion_c,opcion_d,correcta,param_a,param_b,param_c,dominio,subhabilidad,tema,descriptor,tiempo_seg,recurso,estado
+use,B1,1,cloze,She ___ to school every day.,goes,go,going,gone,A,1.4,0.3,0.2,grammar,present_simple,daily,Can describe routines.,20,,pilot
+use,Z9,1,cloze,Fila con error de nivel,a,b,c,d,A,1.4,0.3,0.2,grammar,x,x,x,20,,pilot</pre>
+  <div class="codehead"><h3>Asignación masiva (CSV de ejemplo)</h3><button class="btn sm line" data-copy="csv-bulk" type="button">Copiar</button></div>
+<pre id="csv-bulk">tipo_doc,num_doc
+CC,555001
+CC,555002
+CC,0000
+XX,1
+CC,555001</pre>
+  <p class="muted">Guarda el texto en un archivo con extensión .csv, o descarga la plantilla desde el botón de cada importación y copia las filas allí.</p>
+</div></section>
+</main>
+<footer><div class="wrap">Prototipo con datos de ejemplo. Nada de lo que se hace aquí se envía a un servidor: cada navegador guarda sus propios datos.</div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  const L = 'https://partikle7.github.io/partikle-prototipos/levexa/';
+  const PHASES = [
+    { t: 'Administrador de plataforma', short: 'Plataforma', who: 'admin@levexa.demo', intro: 'Organizaciones, lotes, banco de preguntas y configuración del examen.', steps: [
+      ['1.1', 'Mira el menú lateral.', 'Solo 6 ítems: Resumen, Organizaciones, Banco de preguntas, Configuración del examen, Usuarios e Integración ABBLO. Sin lotes sueltos, independientes ni resultados.'],
+      ['1.2', 'Abre Resumen.', 'Cifras de organizaciones, lotes, licencias de lotes y preguntas activas por habilidad. Sin exámenes ni certificados.'],
+      ['1.3', 'En Organizaciones, «Ver detalle» de la Universidad del Norte Andino.', 'Una ventana con las pestañas Datos y Contactos.'],
+      ['1.4', 'En Contactos, crea, edita y elimina un contacto.', 'La tabla de la ventana se actualiza al guardar, sin cerrarla.'],
+      ['1.5', 'En Datos, «Editar datos» y «Cambiar estado».', 'Se guarda y el nombre se actualiza en la ventana y en la lista.'],
+      ['1.6', 'Abre el detalle de Levexa.', 'Solo Datos y Contactos, con una nota: agrupa a los independientes. No tiene «Ver licencias».'],
+      ['1.7', '«Nueva organización»: Instituto Prueba, NIT 901.555.000-1, código IPR.', 'Aparece en la lista. Con NIT o código repetido: «Ya existe una organización con ese NIT.» o «…con ese código.»'],
+      ['1.8', 'En Instituto Prueba, pulsa «Ver licencias».', 'Pantalla «Licencias de Instituto Prueba», sin lotes y con el botón «Nuevo lote».'],
+      ['1.9', '«Nuevo lote»: 5 licencias, precio 50000, vencimiento futuro.', 'La organización viene fija. Se crea el lote y se abre su detalle con 5 códigos disponibles.'],
+      ['1.10', 'Prueba cantidad 0 o 501 y una fecha pasada.', '«Ingresa un entero entre 1 y 500.» y «La fecha de vencimiento debe ser futura.»'],
+      ['1.11', 'Vuelve con «← Lotes» y luego «← Organizaciones».', 'Regresas a la lista sin perder nada.'],
+      ['1.12', 'Usuarios, «Nuevo usuario»: Administrador de organización de Instituto Prueba, correo admin.ipr@ejemplo.edu.co.', 'Se crea. Lo usarás en la Fase 2.'],
+      ['1.13', 'Banco de preguntas, «Importar desde Excel».', 'Ventana con columnas, selector de archivo y botón «Descargar plantilla».'],
+      ['1.14', 'Descarga la plantilla, agrega 2 filas válidas y 1 con nivel Z9, y súbela.', 'Vista previa con 3 filas leídas. Al importar: 2 ítems creados y 1 fila con error y su motivo.'],
+      ['1.15', 'Filtra el banco por estado Piloto.', 'Los ítems importados están en piloto: no entran al examen hasta activarlos.'],
+      ['1.16', 'Configuración del examen: pon «Writing: minutos máximos» en 25 y guarda.', 'Versión nueva en el historial de versiones.'],
+      ['1.17', 'Abre Integración ABBLO.', 'Rutas, organizaciones con su ruta, eventos y catálogo de errores.']
+    ] },
+    { t: 'Administrador de organización (UNA)', short: 'Organización', who: 'm.duarte@ejemplo.edu.co', intro: 'Lotes, candidatos y asignación de licencias de una organización.', steps: [
+      ['2.1', 'Mira el menú.', 'Resumen, Lotes y licencias, Candidatos, Usuarios, Resultados y certificados. No hay compras.'],
+      ['2.2', 'Abre Lotes y licencias.', 'Solo los lotes de UNA, sin botón «Nuevo lote» y sin precios.'],
+      ['2.3', 'Abre el lote L-0001.', 'Tabla de licencias con acciones por estado y los botones «Asignar desde Excel» y «Asignación masiva».'],
+      ['2.4', 'Asigna una licencia disponible a un candidato.', 'Pasa a Asignada con el nombre del candidato.'],
+      ['2.5', 'Reasigna, libera y revoca otra licencia asignada.', 'Cada acción pide confirmación y deja el historial (botón Historial).'],
+      ['2.6', 'Candidatos, «Nuevo candidato»: documento 555001, Nuevo Uno. Repite con 555002, Nuevo Dos.', 'Se crean y aparecen en la lista.'],
+      ['2.7', 'Candidatos, «Importar desde Excel» y «Descargar plantilla Excel».', 'Se descarga plantilla-candidatos. Con 2 filas válidas y 1 con tipo de documento inválido: se crean 2 y se rechaza 1.'],
+      ['2.8', 'En el lote, «Asignación masiva» (casillas): marca 2 candidatos.', 'Asigna en orden; si marcas más que licencias libres, dice cuántas hay.'],
+      ['2.9', 'En el lote, «Asignar desde Excel» y «Descargar plantilla».', 'Se descarga plantilla-asignacion-licencias con tipo_doc y num_doc.'],
+      ['2.10', 'Sube un archivo con 555001, 555002, uno inexistente (0000), un tipo XX y un documento repetido.', '2 licencias asignadas y filas con error: «el candidato no está registrado en la organización», «tipo de documento inválido», «documento repetido en el archivo».'],
+      ['2.11', 'Vuelve a subir el mismo archivo.', 'Las filas válidas ahora dicen «ya tiene una licencia en este lote».'],
+      ['2.12', 'Prueba un lote vencido (el de ITM, con d.lozano@ejemplo.edu.co) o uno desactivado.', 'No permite acciones y lo explica.'],
+      ['2.13', 'Entra como admin.ipr@ejemplo.edu.co (Instituto Prueba).', 'Ve su lote de 5 licencias y ningún dato de UNA.']
+    ] },
+    { t: 'Candidato de organización', short: 'Candidato', who: 'Botón «Candidato de organización»', intro: 'Inicio sin escribir el código, examen, revisión de respuestas, salida y reanudación.', steps: [
+      ['3.1', 'Mira el menú.', 'Solo «Realizar examen». No hay compras.'],
+      ['3.2', 'Mira la pantalla de inicio.', 'Tarjeta grande «Todo está listo para tu examen» con «Iniciar examen», la licencia como dato informativo y las 4 partes del examen.'],
+      ['3.3', 'Busca un campo para escribir el código.', 'No existe: no hace falta.'],
+      ['3.4', 'Pulsa «Iniciar examen».', 'Instrucciones con la casilla de confirmación.'],
+      ['3.5', 'Pulsa «Volver».', 'Regresas al inicio sin consumir la licencia.'],
+      ['3.6', 'Inicia de nuevo, marca la casilla y comienza.', 'Pantalla de examen sin menú (modo enfoque), con el reloj de la parte.'],
+      ['3.7', 'Responde 3 preguntas y pulsa «← Anterior».', 'Ves la pregunta anterior con tu respuesta marcada y un aviso de revisión.'],
+      ['3.8', 'Cambia una respuesta anterior y guarda.', '«Respuesta actualizada: las preguntas siguientes se recalcularon.»'],
+      ['3.9', 'Pulsa «Salir del examen» y confirma.', 'Vuelves al inicio: «tienes un examen en curso» y el botón «Reanudar examen».'],
+      ['3.10', 'Pulsa «Reanudar examen».', 'Retoma en la parte en curso con tus respuestas guardadas.'],
+      ['3.11', 'Usa «Responder automáticamente» con «Simular B2».', 'Termina y muestra un resultado cercano a B2, con certificado.'],
+      ['3.12', 'Pulsa «Ver certificado».', 'Certificado con «Imprimir / guardar PDF».'],
+      ['3.13', 'Pulsa «Salir» y mira el inicio.', '«Ya presentaste tu examen» y el botón «Ver mi resultado».'],
+      ['3.14', 'Variante sin licencia: entra con un candidato sin licencia.', '«Aún no tienes una licencia», pide a su organización que se la asigne y no hay botón de iniciar.'],
+      ['3.15', 'Variante revocada: revoca la licencia de un candidato como administrador y entra como él.', '«Tu licencia fue revocada», sin botón.'],
+      ['3.16', 'Variante vencida: un candidato con licencia de un lote vencido (ITM).', '«Tu licencia venció», con la fecha.'],
+      ['3.17', 'Variante visitante: «Tengo un código de licencia» en la pantalla de acceso.', 'Aquí sí hay formulario de código y documento, con ejemplos.']
+    ] },
+    { t: 'Resultados y certificados', short: 'Resultados', who: 'm.duarte@ejemplo.edu.co', intro: 'Lo que ve la organización después de que el candidato presenta.', steps: [
+      ['4.1', 'Abre Resultados y certificados.', 'El examen recién presentado aparece primero, con nivel, puntaje y Writing pendiente.'],
+      ['4.2', 'Abre el detalle del intento.', 'Resultado por habilidad, evolución de θ y los ítems administrados.'],
+      ['4.3', 'Califica el Writing (cuatro criterios de 0 a 4).', 'La banda se calcula y el Writing pasa a calificado.'],
+      ['4.4', 'Filtra por nivel y por fecha, y exporta el CSV.', 'El CSV trae solo las filas filtradas.'],
+      ['4.5', 'Vuelve a Resumen.', 'Las cifras de exámenes y certificados reflejan el nuevo resultado.']
+    ] },
+    { t: 'Levexa e independientes', short: 'Levexa', who: 'v.rincon@levexa.demo', intro: 'La organización Levexa agrupa a los candidatos independientes.', steps: [
+      ['5.1', 'Mira el menú.', 'Resumen, Candidatos, Usuarios, Resultados y certificados. Sin vista aparte de licencias ni de compras.'],
+      ['5.2', 'Abre Candidatos.', 'Lista de independientes; cada fila resume el estado de sus licencias.'],
+      ['5.3', 'Abre una fila con «Ver licencias».', 'La licencia aparece dentro del candidato: código, examen, estado, vencimiento e historial.'],
+      ['5.4', '«Nuevo candidato» independiente.', 'Se crea sin código estudiantil.'],
+      ['5.5', '«Dar licencia» al candidato nuevo.', 'Se crea una licencia individual lista para usar y se despliega la fila.'],
+      ['5.6', 'Cierra sesión y entra como ese candidato.', 'Ve su tarjeta con la licencia y el botón «Iniciar examen».'],
+      ['5.7', 'En la pantalla de acceso, «Regístrate» como candidato nuevo.', 'Se crea la cuenta bajo Levexa y el inicio dice que aún no hay licencia.'],
+      ['5.8', 'Como administrador de Levexa, dale licencia a ese candidato.', 'Al volver a entrar como él, el botón se habilita.'],
+      ['5.9', 'Abre Resultados y certificados.', 'Los resultados de los independientes aparecen aquí, no en el administrador de plataforma.']
+    ] },
+    { t: 'Acceso desde ABBLO', short: 'ABBLO', who: 'Simulador de ABBLO', intro: 'En el panel «Simulador» de ABBLO elige una cuenta y pulsa «Ingresar».', steps: [
+      ['6.1', 'IES, estudiante nuevo.', 'En «Elegir nivel» los cursos están bloqueados y hay un banner grande de Levexa. Al pulsar «Presentar examen en Levexa», Levexa muestra los pasos de validación y reserva una licencia del lote.'],
+      ['6.2', 'Continúa al examen y termínalo.', 'El nivel se recorta a B1 si el real es mayor; «Volver a ABBLO» desbloquea los cursos.'],
+      ['6.3', 'IES, licencia ya asignada.', 'Reutiliza la licencia que le dio la universidad.'],
+      ['6.4', 'IES, ya presentó el examen.', 'Muestra el resultado y permite volver.'],
+      ['6.5', 'IES con nivel de SINU.', 'No necesita el examen; los cursos hasta su nivel están abiertos.'],
+      ['6.6', 'Errores: cuenta inactiva, institución inactiva o desconocida, lote vencido, sin licencias.', 'Levexa explica el motivo y ofrece «Volver a ABBLO».'],
+      ['6.7', 'Panel de simulación: firma alterada, sesión vencida, LDAP caído.', 'Levexa rechaza la firma o la vigencia; sin LDAP entran solo quienes tienen copia local.'],
+      ['6.8', 'App de la organización.', 'Entra solo con licencia asignada; si no está registrado o no tiene licencia, lo dice.'],
+      ['6.9', 'Externos, estudiante nuevo.', 'Se crea bajo Levexa con una licencia sin lote; el certificado queda retenido.'],
+      ['6.10', 'Externos, elegir un curso.', 'Aparece el pago; al pagar, Levexa emite el certificado.'],
+      ['6.11', 'En ABBLO, «Ver certificado».', 'Abre la verificación en Levexa y el certificado listo para imprimir.'],
+      ['6.12', 'Como administrador de Levexa, abre Candidatos.', 'El estudiante externo aparece con su licencia y, tras pagar, con su resultado y certificado.'],
+      ['6.13', 'Como administrador de plataforma, abre Integración ABBLO.', 'Todos los eventos quedan registrados con su resultado.']
+    ] },
+    { t: 'Verificación pública', short: 'Verificar', who: 'Sin iniciar sesión', intro: 'Cualquier persona puede comprobar un certificado con su código.', steps: [
+      ['7.1', 'Con la sesión cerrada, «Verificar un certificado».', 'Pantalla pública con códigos de ejemplo.'],
+      ['7.2', 'Prueba un certificado vigente.', 'Datos del titular y botón «Ver certificado, imprimir o guardar PDF».'],
+      ['7.3', 'Prueba uno revocado, uno vencido y uno inexistente.', 'Cada uno muestra su estado; en revocado y vencido no hay botón de imprimir.']
+    ] },
+    { t: 'Bordes y calidad', short: 'Bordes', who: 'Cualquier cuenta', intro: 'Detalles que conviene revisar antes de dar el prototipo por bueno.', steps: [
+      ['8.1', 'Paginación.', 'Toda tabla con más de 10 filas muestra «Mostrando 1–10 de N» y botones. El banco tiene más de 100 ítems.'],
+      ['8.2', 'Filtros.', 'Al filtrar, la tabla vuelve a la página 1.'],
+      ['8.3', 'Organización inactiva.', 'Inactívala como administrador de plataforma: un usuario de esa organización ya no puede ingresar.'],
+      ['8.4', 'Archivos de Excel mal formados.', 'Una columna faltante dice cuál y remite a la plantilla; un archivo vacío lo indica.'],
+      ['8.5', 'Responsive.', 'Reduce el ancho: el menú se oculta, las tablas pasan a tarjetas y el inicio del examen se apila.'],
+      ['8.6', 'Teclado.', 'Las ventanas se cierran con Esc y el foco no se sale de ellas.'],
+      ['8.7', 'Recarga la página.', 'La sesión y los datos se conservan; un examen en curso queda interrumpido y se reanuda.']
+    ] }
+  ];
+  const ACCOUNTS = [
+    ['Administrador de plataforma', 'admin@levexa.demo', 'Organizaciones, lotes, banco y configuración'],
+    ['Administrador de organización (UNA)', 'm.duarte@ejemplo.edu.co', 'Lotes, candidatos, asignación y resultados'],
+    ['Coordinador (UNA)', 'l.ocampo@ejemplo.edu.co', 'Igual que el administrador, sin Usuarios'],
+    ['Administrador de Levexa', 'v.rincon@levexa.demo', 'Candidatos independientes y sus licencias'],
+    ['Administrador UPP', 'n.bernal@ejemplo.edu.co', 'Otra organización de universidad'],
+    ['Administrador CHB', 'i.salcedo@ejemplo.edu.co', 'Colegio'],
+    ['Administrador ITM', 'd.lozano@ejemplo.edu.co', 'Tiene un lote vencido, útil para los bordes'],
+    ['Administrador UCD', 'e.cifuentes@ejemplo.edu.co', 'Solo licencias vencidas'],
+    ['Candidatos', 'Botones de la pantalla de acceso', '«Candidato de organización» y «Candidato independiente»']
+  ];
+  const KEY = 'levexa_guia_flujo_v1';
+  let state = {}, cur = 1;
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { state = {}; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* sin almacenamiento */ } };
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 1800); };
+  const copy = async (text, ok) => { try { await navigator.clipboard.writeText(text); toast(ok || 'Copiado'); } catch (e) { toast('No se pudo copiar: selecciona el texto y cópialo.'); } };
+  const all = PHASES.flatMap(p => p.steps.map(s => s[0]));
+  function counts(p) { const ids = p.steps.map(s => s[0]); return [ids.filter(i => state[i]).length, ids.length]; }
+  function paint() {
+    const done = all.filter(i => state[i]).length;
+    $('#pg-text').textContent = done + ' de ' + all.length + ' pasos';
+    $('#pg-bar').style.width = (done / all.length * 100) + '%';
+    $('#tabs').innerHTML = PHASES.map((p, i) => { const [d, n] = counts(p); return '<button class="tab" role="tab" aria-selected="' + (cur === i + 1) + '" data-phase="' + (i + 1) + '" id="tab-' + (i + 1) + '">Fase ' + (i + 1) + ' · ' + esc(p.short) + '<small>' + d + '/' + n + (d === n ? ' · completa' : '') + '</small></button>'; }).join('');
+    const p = PHASES[cur - 1];
+    $('#phase').setAttribute('aria-labelledby', 'tab-' + cur);
+    $('#phase').innerHTML = '<div class="head"><div><h3>' + esc(p.t) + '</h3><p class="muted" style="margin:2px 0 0">' + esc(p.intro) + '</p></div><span class="acct">' + esc(p.who) + (p.who.includes('@') ? ' <button type="button" data-copy-text="' + esc(p.who) + '">Copiar</button>' : '') + '</span></div>' +
+      '<ol class="steps">' + p.steps.map(([id, doit, see]) => '<li class="' + (state[id] ? 'done' : '') + '"><label for="s-' + id + '"><input type="checkbox" id="s-' + id + '" data-id="' + id + '"' + (state[id] ? ' checked' : '') + '><span class="num">' + id + '</span><span class="do">' + esc(doit) + '</span></label><div class="see">' + esc(see) + '</div></li>').join('') + '</ol>';
+  }
+  function openPhase(n, scroll) { cur = n; paint(); if (scroll) $('#pruebas').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-phase]'); if (t) { openPhase(+t.dataset.phase); return; }
+    const g = e.target.closest('[data-go]'); if (g) { openPhase(+g.dataset.go, true); return; }
+    const c = e.target.closest('[data-copy]'); if (c) { copy($('#' + c.dataset.copy).textContent, 'Copiado: pégalo en un archivo .csv'); return; }
+    const ct = e.target.closest('[data-copy-text]'); if (ct) { copy(ct.dataset.copyText, 'Correo copiado'); return; }
+  });
+  document.addEventListener('keydown', e => { const g = e.target.closest && e.target.closest('[data-go]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openPhase(+g.dataset.go, true); } });
+  document.addEventListener('change', e => { const i = e.target.closest('input[data-id]'); if (!i) return; state[i.dataset.id] = i.checked; save(); const f = document.activeElement && document.activeElement.id; paint(); if (f) { const el = document.getElementById(f); if (el) el.focus(); } });
+  $('#pg-reset').addEventListener('click', () => { state = {}; save(); paint(); toast('Avance reiniciado'); });
+  $('#acc-rows').innerHTML = ACCOUNTS.map(a => '<tr><td>' + esc(a[0]) + '</td><td class="mono">' + esc(a[1]) + '</td><td>' + esc(a[2]) + '</td></tr>').join('');
+  paint();
+})();
+</script>
+</body>
+</html>
