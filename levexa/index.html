@@ -603,7 +603,7 @@ function seed() {
   s.roles = ['super_admin', 'org_admin', 'coordinator', 'candidate'].map((name, i) => ({ id: 'r' + (i + 1), name }));
   const PERMS = [['manage_organizations', 'Gestionar organizaciones'], ['manage_batches', 'Crear lotes de licencias'], ['manage_licenses', 'Asignar y revocar licencias'], ['purchase_licenses', 'Comprar licencias'], ['manage_candidates', 'Gestionar candidatos'], ['manage_users', 'Gestionar usuarios'], ['manage_questions', 'Gestionar el banco de preguntas'], ['manage_exam_config', 'Configurar el examen'], ['view_results', 'Ver resultados y certificados'], ['take_exam', 'Realizar el examen'], ['view_purchases', 'Ver el historial de compras'], ['grade_writing', 'Calificar Writing']];
   s.permissions = PERMS.map(([code, name], i) => ({ id: 'pm' + (i + 1), code, name }));
-  const GRANTS = { super_admin: ['manage_organizations', 'manage_batches', 'manage_licenses', 'manage_candidates', 'manage_users', 'manage_questions', 'manage_exam_config', 'view_results', 'grade_writing'], org_admin: ['manage_licenses', 'manage_candidates', 'manage_users', 'view_results', 'view_purchases', 'grade_writing'], coordinator: ['manage_licenses', 'manage_candidates', 'view_results', 'grade_writing'], candidate: ['take_exam', 'purchase_licenses', 'view_purchases'] };
+  const GRANTS = { super_admin: ['manage_organizations', 'manage_batches', 'manage_licenses', 'manage_users', 'manage_questions', 'manage_exam_config'], org_admin: ['manage_licenses', 'manage_candidates', 'manage_users', 'view_results', 'view_purchases', 'grade_writing'], coordinator: ['manage_licenses', 'manage_candidates', 'view_results', 'grade_writing'], candidate: ['take_exam', 'purchase_licenses', 'view_purchases'] };
   Object.entries(GRANTS).forEach(([rn, codes]) => codes.forEach(c => s.group_permissions.push({ id: uid('gp'), role_id: s.roles.find(r => r.name === rn).id, permission_id: s.permissions.find(p => p.code === c).id })));
 
   // Organizaciones y contactos
@@ -614,12 +614,14 @@ function seed() {
     { id: 'o4', name: 'Instituto Técnico Meridiano', nit: '900.456.789-4', code: 'ITM', status: 'active', abblo_env: null, own_app: true },
     { id: 'o5', name: 'Universidad Central del Dorado', nit: '900.567.890-5', code: 'UCD', status: 'active', abblo_env: 'ies', own_app: false },
     { id: 'o6', name: 'Universidad Sur del Lago', nit: '900.678.901-6', code: 'USL', status: 'active', abblo_env: 'ies', own_app: false },
-    { id: 'o7', name: 'Universidad Interandina', nit: '900.789.012-7', code: 'UIN', status: 'inactive', abblo_env: 'ies', own_app: false }
+    { id: 'o7', name: 'Universidad Interandina', nit: '900.789.012-7', code: 'UIN', status: 'inactive', abblo_env: 'ies', own_app: false },
+    { id: 'o8', name: 'Levexa', nit: '901.000.000-8', code: 'LVX', status: 'active', abblo_env: null, own_app: false, is_platform: true }
   ];
   const ct = (organization_id, fullname, email, phone) => s.organization_contacts.push({ id: uid('k'), organization_id, fullname, email, phone, status: 'active' });
   ct('o1', 'Marcela Duarte', 'm.duarte@ejemplo.edu.co', '+57 300 000 0101'); ct('o1', 'Felipe Arias', 'f.arias@ejemplo.edu.co', '+57 300 000 0102');
   ct('o2', 'Natalia Bernal', 'n.bernal@ejemplo.edu.co', '+57 300 000 0201'); ct('o2', 'Héctor Quintero', 'h.quintero@ejemplo.edu.co', '+57 300 000 0202');
   ct('o3', 'Rosa Elena Pinto', 'r.pinto@ejemplo.edu.co', '+57 300 000 0301'); ct('o3', 'Iván Salcedo', 'i.salcedo@ejemplo.edu.co', '+57 300 000 0302');
+  ct('o8', 'Valeria Rincón', 'v.rincon@levexa.demo', '+57 300 000 0801');
   ct('o4', 'Diana Lozano', 'd.lozano@ejemplo.edu.co', '+57 300 000 0401'); ct('o4', 'Camilo Prieto', 'c.prieto@ejemplo.edu.co', '+57 300 000 0402');
 
   // Perfiles y usuarios: todo usuario tiene un perfil (PROFILE) y un solo rol
@@ -636,6 +638,7 @@ function seed() {
   mkUser({ name: 'Natalia', last: 'Bernal', email: 'n.bernal@ejemplo.edu.co', role: 'org_admin', type: 'manager', orgId: 'o2' });
   mkUser({ name: 'Iván', last: 'Salcedo', email: 'i.salcedo@ejemplo.edu.co', role: 'org_admin', type: 'manager', orgId: 'o3' });
   mkUser({ name: 'Diana', last: 'Lozano', email: 'd.lozano@ejemplo.edu.co', role: 'org_admin', type: 'manager', orgId: 'o4' });
+  mkUser({ name: 'Valeria', last: 'Rincón', email: 'v.rincon@levexa.demo', role: 'org_admin', type: 'manager', orgId: 'o8' });
   mkUser({ name: 'Ernesto', last: 'Cifuentes', email: 'e.cifuentes@ejemplo.edu.co', role: 'org_admin', type: 'manager', orgId: 'o5' });
   const adminOf = oid => s.users.find(u => { const p = s.profiles.find(x => x.id === u.profile_id); return p.organization_id === oid && s.roles.find(r => r.id === u.role_id).name === 'org_admin'; });
   const orgOfUser = uId => s.profiles.find(p => p.id === s.users.find(u => u.id === uId).profile_id).organization_id;
@@ -651,12 +654,12 @@ function seed() {
     }
   });
   const indep = [['Gabriela', 'Ibarra Rueda', 'CC', '52100200'], ['Tomás', 'Villamizar Peña', 'CE', '860300400'], ['Lucía Fernanda', 'Ospina', 'PAS', 'AB1234567']].map(([name, last, idType, idNum]) =>
-    mkUser({ name, last, email: `${norm(name.split(' ')[0])}.${norm(last.split(' ')[0])}@ejemplo.com`, role: 'candidate', type: 'individual_candidate', idType, idNum }));
+    mkUser({ name, last, email: `${norm(name.split(' ')[0])}.${norm(last.split(' ')[0])}@ejemplo.com`, role: 'candidate', type: 'individual_candidate', orgId: 'o8', idType, idNum }));
 
   // Compras, lotes, licencias y asignaciones. Fichas: D disponible, A:edad asignada, R:edad revocada, C:edad consumida, M:edad reasignada
   const ptr = {};
   let bn = 0;
-  const mkPurchase = o => { const p = { id: uid('p'), organization_id: o.orgId || null, user_id: o.userId, exam_id: o.examId || 'x1', type: o.orgId ? 'organization' : 'individual', quantity: o.qty, unit_price: o.price, total: o.price * o.qty, currency: CURRENCY, payment_status: o.status || 'paid', gateway: o.gateway, payment_ref: 'TX-' + genCode('REF', usedCodes, R).slice(4, 8) + s.seq, paid_at: o.status === 'failed' ? null : o.date }; s.purchases.push(p); return p; };
+  const mkPurchase = o => { const p = { id: uid('p'), organization_id: o.orgId || null, user_id: o.userId, exam_id: o.examId || 'x1', type: o.type || (o.orgId ? 'organization' : 'individual'), quantity: o.qty, unit_price: o.price, total: o.price * o.qty, currency: CURRENCY, payment_status: o.status || 'paid', gateway: o.gateway, payment_ref: 'TX-' + genCode('REF', usedCodes, R).slice(4, 8) + s.seq, paid_at: o.status === 'failed' ? null : o.date }; s.purchases.push(p); return p; };
   const pickCand = orgId => { const pool = s.users.filter(u => s.roles.find(r => r.id === u.role_id).name === 'candidate' && orgOfUser(u.id) === orgId && u.status); return pool[(ptr[orgId] = (ptr[orgId] ?? -1) + 1) % pool.length].id; };
   const mkLic = (b, o, tok, fixedUser) => {
     const [k, ageS] = tok.split(':'), age = +ageS || 0;
@@ -688,11 +691,11 @@ function seed() {
   mkBatch('o5', -10, 52000, -120, ['D', 'D', 'D']);   // solo licencias vencidas: caso «lote vencido» de ABBLO
   // Compras individuales: la licencia se crea directamente, sin lote (batch_id = null)
   const ind = (u, tok, age) => {
-    const p = mkPurchase({ userId: u.id, qty: 1, price: EXAM_PRICE.x1, date: at(-age), gateway: 'pse' });
+    const p = mkPurchase({ orgId: 'o8', type: 'individual', userId: u.id, qty: 1, price: EXAM_PRICE.x1, date: at(-age), gateway: 'pse' });
     mkLic(null, { owner: u.id, purchaseId: p.id, expires: at(365 - age), orgId: null }, tok, u.id);
   };
   ind(indep[0], 'C:45', 45); ind(indep[1], 'A:5', 5); ind(indep[2], 'A:1', 1);
-  mkPurchase({ userId: indep[2].id, qty: 1, price: EXAM_PRICE.x2, date: at(-2), status: 'failed', gateway: 'pse', examId: 'x2' });
+  mkPurchase({ orgId: 'o8', type: 'individual', userId: indep[2].id, qty: 1, price: EXAM_PRICE.x2, date: at(-2), status: 'failed', gateway: 'pse', examId: 'x2' });
 
   // Banco de ítems: cada pregunta tiene subnivel (.1 / .2) y parámetros TRI (a, b, c) dentro del rango de θ de su nivel; opciones y recurso propios
   const Rb = rng(77), grp = {};
@@ -742,7 +745,7 @@ function seed() {
    question_resources, exam_questions, exam_configs, exam_skill_configs, purchases, batch_licenses, licenses,
    license_assignments, exam_attempts, attempt_questions, exam_results, skill_results, certificate_templates, certificates
    ===================================================================== */
-const KEY = 'levexa_proto_v7';
+const KEY = 'levexa_proto_v8';
 let S;
 function load() {
   try { const r = localStorage.getItem(KEY); if (r) { S = JSON.parse(r); } } catch (e) { S = null; }
@@ -989,7 +992,7 @@ const attemptViewById = id => { const a = byId(S.exam_attempts, id); return a ? 
    ===================================================================== */
 // Estado efectivo: "expired" se deriva de la fecha de vencimiento de la licencia
 function licState(l) { return !['consumed', 'revoked'].includes(l.status) && ts(l.expires_at) < Date.now() ? 'expired' : l.status; }
-const licOrgId = l => batchOf(l)?.organization_id || null;
+const licOrgId = l => batchOf(l)?.organization_id || (l.owner_user_id ? profileOf(l.owner_user_id)?.organization_id : null) || null;
 const currentAsg = l => S.license_assignments.filter(a => a.license_id === l.id && !a.revoked_at).at(-1) || null;
 function licInfo(l) {
   const a = currentAsg(l);
@@ -1229,8 +1232,25 @@ const welcome = (greet, sub, chips = [], end = '') => {
   return `<section class="welcome" aria-label="Bienvenida"><div><div class="wdate">${esc(fecha)}</div><h1>${greet} <span>${first}</span>${end}</h1><p>${sub}</p>` +
     `<div class="wchips">${chips.map(([v, t]) => `<span><b>${v}</b>${esc(t)}</span>`).join('')}</div></div><div class="wmark" aria-hidden="true"><i></i><i></i><i></i></div></section>`;
 };
+function vResumenAdmin() {
+  const bs = S.batch_licenses, ls = S.licenses.filter(l => l.batch_id), cnt = { available: 0, assigned: 0, consumed: 0, revoked: 0, expired: 0 };
+  ls.forEach(l => cnt[licState(l)]++);
+  const act = S.questions.filter(q => q.status === 'active'), bySk = Object.entries(SKILLS).map(([k, n]) => [n, act.filter(q => qSkill(q) === k).length]), mx = Math.max(1, ...bySk.map(x => x[1]));
+  const k = (v, t) => `<div class="kpi"><b>${v}</b><span>${t}</span></div>`, orgs = S.organizations.filter(o => !o.is_platform);
+  const soon = bs.filter(b => b.status === 'active' && ts(b.expires_at) > Date.now() && ts(b.expires_at) < Date.now() + 30 * DAY);
+  return welcome('Hola,', 'Así va la plataforma hoy: organizaciones, lotes, licencias y examen.', [[orgs.filter(o => o.status === 'active').length, 'organizaciones activas'], [bs.filter(b => b.status === 'active').length, 'lotes activos'], [cnt.available, 'licencias disponibles'], [act.length, 'preguntas activas']]) +
+    head('Resumen de la plataforma', 'Indicadores de organizaciones, lotes de licencias y banco de preguntas.') +
+    `<div class="grid g4" style="margin-bottom:16px">${k(orgs.length, 'Organizaciones')}${k(bs.length, 'Lotes')}${k(ls.length, 'Licencias de lotes')}${k(cnt.available, 'Disponibles')}
+      ${k(cnt.assigned, 'Asignadas')}${k(cnt.consumed, 'Consumidas')}${k(cnt.revoked, 'Revocadas')}${k(cnt.expired, 'Vencidas')}</div>
+    <div class="grid g2">
+      <section class="panel"><h2>Estado de las licencias</h2>${segBar(cnt, ls.length)}${soon.length ? `<p class="muted" style="margin-top:14px">Lotes que vencen en 30 días: ${soon.map(b => esc(b.code + ' (' + orgName(b.organization_id) + ')')).join(', ')}.</p>` : ''}</section>
+      <section class="panel"><h2>Preguntas activas por habilidad</h2><div class="bars">${bySk.map(([n, c]) => `<div class="bar"><span>${esc(n)}</span><div><i style="width:${c / mx * 100}%"></i></div><b>${c}</b></div>`).join('')}</div>
+        <p class="muted" style="margin-top:14px">Banco: ${act.length} preguntas activas de ${S.questions.length}.</p></section>
+    </div>`;
+}
 function vResumen() {
   const oid = scopeOrg();
+  if (!oid) return vResumenAdmin();
   const bs = S.batch_licenses.filter(b => !oid || b.organization_id === oid);
   const ls = S.licenses.filter(l => !oid || licOrgId(l) === oid);
   const cnt = { available: 0, assigned: 0, consumed: 0, revoked: 0, expired: 0 };
@@ -1270,18 +1290,19 @@ function availOf(oid) { return S.licenses.filter(l => licOrgId(l) === oid && lic
 function vOrgList() {
   const q = fv('orgQ').toLowerCase(), st = fv('orgSt');
   const rows = S.organizations.filter(o => (!st || o.status === st) && (!q || (o.name + o.nit + o.code).toLowerCase().includes(q))).map(o => `<tr>
-    <td><b>${esc(o.name)}</b></td><td class="mono">${esc(o.nit)}</td><td class="mono">${esc(o.code)}</td>
+    <td><b>${esc(o.name)}</b>${o.is_platform ? ' ' + badge('Independientes', 'info') : ''}</td><td class="mono">${esc(o.nit)}</td><td class="mono">${esc(o.code)}</td>
     <td>${badge(ORG_LABEL[o.status], STATUS_ORG[o.status])}</td><td>${availOf(o.id)}</td>
     <td class="act"><div class="row"><button class="btn btn-sm" data-act="orgOpen" data-id="${o.id}">Ver detalle</button><button class="btn btn-sm" data-act="orgEdit" data-id="${o.id}">Editar</button><button class="btn btn-sm" data-act="orgStatus" data-id="${o.id}">Estado</button></div></td></tr>`);
-  return head('Organizaciones', 'Universidades y entidades educativas que compran lotes de licencias.', '<button class="btn btn-primary" data-act="orgNew">Nueva organización</button>') +
+  return head('Organizaciones', 'Universidades y entidades educativas a las que la plataforma les crea lotes de licencias.', '<button class="btn btn-primary" data-act="orgNew">Nueva organización</button>') +
     `<div class="toolbar">${bindIn('orgQ', 'Buscar', 'Nombre, NIT o código')}${bindSel('orgSt', 'Estado', [['', 'Todos'], ...ORG_OPTS])}</div>` +
     tbl(['Nombre', 'NIT', 'Código', 'Estado', 'Licencias disp.', 'Acciones'], rows, 'No hay organizaciones con esos filtros.', ' Prueba limpiando la búsqueda.');
 }
 function vOrgDetail() {
   const o = orgOf(U.orgDetail); if (!o) { U.orgDetail = null; return vOrgList(); }
-  const tabs = [['datos', 'Datos'], ['contactos', 'Contactos'], ['lotes', 'Lotes'], ['candidatos', 'Candidatos']];
+  const tabs = [['datos', 'Datos'], ['contactos', 'Contactos'], ['lotes', 'Lotes'], ['candidatos', 'Candidatos']].filter(([k]) => k === 'candidatos' ? can('manage_candidates') : k === 'lotes' ? !o.is_platform : true);
+  if (!tabs.some(t => t[0] === U.orgTab)) U.orgTab = 'datos';
   let body = '';
-  if (U.orgTab === 'datos') body = `<section class="panel"><dl class="dl"><dt>Nombre</dt><dd>${esc(o.name)}</dd><dt>NIT</dt><dd class="mono">${esc(o.nit)}</dd><dt>Código</dt><dd class="mono">${esc(o.code)}</dd><dt>Estado</dt><dd>${badge(ORG_LABEL[o.status], STATUS_ORG[o.status])}</dd><dt>Licencias disponibles</dt><dd>${availOf(o.id)}</dd></dl>
+  if (U.orgTab === 'datos') body = `<section class="panel"><dl class="dl"><dt>Nombre</dt><dd>${esc(o.name)}</dd><dt>NIT</dt><dd class="mono">${esc(o.nit)}</dd><dt>Código</dt><dd class="mono">${esc(o.code)}</dd><dt>Estado</dt><dd>${badge(ORG_LABEL[o.status], STATUS_ORG[o.status])}</dd><dt>Licencias disponibles</dt><dd>${availOf(o.id)}</dd></dl>${o.is_platform ? '<div class="notice info" style="margin-top:14px">Organización de la plataforma: agrupa a los candidatos independientes (compran por PSE o llegan desde ABBLO Externos). Su propio administrador gestiona candidatos, licencias individuales, resultados y certificados.</div>' : ''}
     <div class="row" style="margin-top:14px"><button class="btn" data-act="orgEdit" data-id="${o.id}">Editar datos</button><button class="btn" data-act="orgStatus" data-id="${o.id}">Cambiar estado</button></div></section>`;
   if (U.orgTab === 'contactos') body = contactsPanel(o.id);
   if (U.orgTab === 'lotes') body = lotsPanel(o.id);
@@ -1338,7 +1359,14 @@ function openContact(oid, id) {
 /* =====================================================================
    10. VISTAS: lotes (BATCH_LICENSES) y licencias (LICENSE, LICENSE_ASSIGNMENT)
    ===================================================================== */
-function vLotes() { return head('Lotes y licencias', scopeOrg() ? 'Consulta el avance de tus lotes y gestiona la asignación de licencias.' : 'Crea lotes para las organizaciones y supervisa sus licencias.', can('manage_batches') && !U.lotSel ? '<button class="btn btn-primary" data-act="batchNew">Nuevo lote</button>' : '') + lotsPanel(scopeOrg(), true); }
+function vLicIndiv(oid) {
+  const q = fv('licQ').toLowerCase(), st = fv('licSt');
+  const ls = S.licenses.filter(l => !l.batch_id && licOrgId(l) === oid).filter(l => (!st || licState(l) === st) && (!q || (l.code + ' ' + (licInfo(l).cand?.name || '')).toLowerCase().includes(q)));
+  const rows = ls.map(l => { const inf = licInfo(l), s = licState(l), p = byId(S.purchases, l.purchase_id); return `<tr><td class="mono"><b>${l.code}</b></td><td>${esc(inf.cand?.name || personName(l.owner_user_id))}</td><td>${esc(examOf(l.exam_id)?.title || '—')}</td><td>${badge(LIC_LABEL[s], STATUS_LIC[s])}</td><td>${p ? esc(GATEWAY_LABEL[p.gateway] || p.gateway) + ' · <span class="mono">' + esc(p.payment_ref || '') + '</span>' : 'ABBLO Externos'}</td><td>${fmtD(l.expires_at)}</td><td><button class="btn btn-sm btn-ghost" data-act="licHist" data-code="${l.code}">Historial</button></td></tr>`; });
+  return head('Licencias individuales', 'Licencias que los candidatos compraron por PSE o recibieron desde ABBLO Externos. Se asignan solas a quien las obtiene.') +
+    `<div class="toolbar">${bindIn('licQ', 'Buscar', 'Código o candidato')}${bindSel('licSt', 'Estado', [['', 'Todos'], ...Object.entries(LIC_LABEL)])}</div>` + tbl(['Código', 'Candidato', 'Examen', 'Estado', 'Origen', 'Vence', ''], rows, 'No hay licencias individuales con esos filtros.');
+}
+function vLotes() { if (scopeOrg() && orgOf(scopeOrg())?.is_platform) return vLicIndiv(scopeOrg()); return head('Lotes y licencias', scopeOrg() ? 'Consulta el avance de tus lotes y gestiona la asignación de licencias.' : 'Crea lotes para las organizaciones y supervisa sus licencias.', can('manage_batches') && !U.lotSel ? '<button class="btn btn-primary" data-act="batchNew">Nuevo lote</button>' : '') + lotsPanel(scopeOrg(), true); }
 const BATCH_LABEL = { active: 'Activo', inactive: 'Inactivo' };
 function lotsPanel(oid, showFilter) {
   if (U.lotSel && byId(S.batch_licenses, U.lotSel)) return lotDetail(byId(S.batch_licenses, U.lotSel), oid);
@@ -1467,6 +1495,7 @@ const ROLE_LABEL = { admin: 'Administrador de plataforma', org: 'Administrador d
 const NAV_PERM = { resumen: null, orgs: 'manage_organizations', lotes: 'manage_licenses', banco: 'manage_questions', config: 'manage_exam_config', usuarios: 'manage_users', indep: 'manage_candidates', resultados: 'view_results', candidatos: 'manage_candidates', compras: 'view_purchases', examen: 'take_exam', comprar: 'purchase_licenses', verificar: null, integracion: 'manage_organizations' };
 const navOf = role => ROLES[role].nav.filter(([k]) => can(NAV_PERM[k]) && !(S.auth && S.auth.via === 'abblo' && k !== 'examen'));
 const UI_ROLE = { super_admin: 'admin', org_admin: 'org', coordinator: 'org', candidate: 'cand' };
+const navLabel = (k, t) => { const a = S.auth; if (a && a.role === 'org' && orgOf(a.orgId)?.is_platform) return { lotes: 'Licencias individuales', candidatos: 'Candidatos independientes', compras: 'Compras de candidatos' }[k] || t; return t; };
 const initials = n => (n || '?').split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 
 // Abre la sesión y deja la interfaz lista para ese rol
@@ -1486,7 +1515,7 @@ function vAuth() {
   const t = U.authTab, lg = U.login;
   const firstBy = (rn, type) => { const u = S.users.find(x => roleName(x) === rn && (!type || profileOf(x.id)?.profile_type === type)); return u ? { email: u.email } : null; };
   const lo = S.licenses.find(l => l.batch_id && l.status === 'assigned' && licState(l) === 'assigned'), orgCand = lo ? { email: userOf(licInfo(lo).userId).email } : firstBy('candidate', 'organization_candidate');
-  const demo = [['Admin de plataforma', firstBy('super_admin')], ['Admin de organización', firstBy('org_admin')], ['Coordinador', firstBy('coordinator')], ['Candidato independiente', firstBy('candidate', 'individual_candidate')], ['Candidato de organización', orgCand]].filter(x => x[1]);
+  const demo = [['Admin de plataforma', firstBy('super_admin')], ['Admin de organización', firstBy('org_admin')], ['Coordinador', firstBy('coordinator')], ['Admin de Levexa (independientes)', { email: 'v.rincon@levexa.demo' }], ['Candidato independiente', firstBy('candidate', 'individual_candidate')], ['Candidato de organización', orgCand]].filter(x => x[1]);
   const hero = `<section class="hero"><div class="brand"><i class="logo-l" aria-hidden="true">L</i><span>Levexa</span></div>
     <h1 style="color:#fff;font-size:2.2rem;margin-top:26px">Descubre tu nivel de inglés en minutos</h1>
     <p style="opacity:.92;font-size:1.05rem">Un examen adaptativo que ajusta cada pregunta a tu nivel y te entrega un certificado verificable con el estándar MCER, de Pre-A1 a C1.</p>
@@ -1534,21 +1563,21 @@ function submitLogin(f) {
 }
 function submitReg(f) {
   clearErrs(f);
-  const v = Object.fromEntries(new FormData(f)), e = {}, ind = U.regType === 'ind', email = (v.email || '').trim().toLowerCase();
+  const v = Object.fromEntries(new FormData(f)), e = {}, ind = U.regType === 'ind', email = (v.email || '').trim().toLowerCase(), plat = (S.organizations.find(o => o.is_platform) || {}).id || null;
   const req = ks => ks.forEach(k => { v[k] = (v[k] || '').trim(); if (!v[k]) e[k] = 'Este campo es obligatorio.'; });
   req(ind ? ['name', 'last_name', 'idNum'] : ['orgName', 'nit', 'name', 'last_name', 'idNum', 'phone']);
   if (!isEmail(email)) e.email = 'Ingresa un correo válido.'; else if (S.users.some(a => a.email.toLowerCase() === email)) e.email = 'Ya existe una cuenta con ese correo. Ingresa o usa otro.';
   if (!passOk(v.pass)) e.pass = 'Mínimo 8 caracteres, con letras y números.';
   else if (v.pass !== v.pass2) e.pass2 = 'Las contraseñas no coinciden.';
   if (!v.terms) e.terms = 'Debes aceptar los términos para continuar.';
-  if (ind && v.idNum && S.profiles.some(p => !p.organization_id && p.profile_type === 'individual_candidate' && p.identification_type_id === v.idType && p.identification_number === v.idNum)) e.idNum = 'Ya existe un candidato independiente con ese documento.';
+  if (ind && v.idNum && S.profiles.some(p => p.organization_id === plat && p.profile_type === 'individual_candidate' && p.identification_type_id === v.idType && p.identification_number === v.idNum)) e.idNum = 'Ya existe un candidato independiente con ese documento.';
   if (!ind && v.nit && S.organizations.some(o => o.nit === v.nit)) e.nit = 'Ya existe una organización con ese NIT.';
   if (Object.keys(e).length) { showErrs(f, e); return; }
   const mkProfile = (orgId, type) => { const p = { id: uid('pf'), organization_id: orgId, identification_type_id: v.idType, identification_number: v.idNum, student_code: '', name: v.name, last_name: v.last_name, profile_type: type }; S.profiles.push(p); return p; };
   const mkAccount = (p, role) => { const u = { id: uid('u'), role_id: S.roles.find(r => r.name === role).id, profile_id: p.id, email, password: hashPass(v.pass), status: true, last_access: new Date().toISOString() }; S.users.push(u); return u; };
   if (ind) {
-    const u = mkAccount(mkProfile(null, 'individual_candidate'), 'candidate');
-    toast('Cuenta creada. ¡Bienvenido a Levexa!'); login({ userId: u.id, role: 'cand', name: `${v.name} ${v.last_name}`, email, orgId: null });
+    const u = mkAccount(mkProfile(plat, 'individual_candidate'), 'candidate');
+    toast('Cuenta creada. ¡Bienvenido a Levexa!'); login({ userId: u.id, role: 'cand', name: `${v.name} ${v.last_name}`, email, orgId: plat });
   } else {
     let code = v.orgName.split(/\s+/).filter(w => w.length > 2).map(w => w[0]).join('').toUpperCase().slice(0, 4) || 'ORG';
     if (S.organizations.some(o => o.code === code)) code += S.seq % 100;
@@ -1631,7 +1660,7 @@ function vPagoResult(p) {
 // PURCHASE: toda adquisición pasa por una compra (de organización → lote; individual → licencia sin lote)
 function newPurchase(ctx, tx, ok, extra) {
   const unit = ctx.unit || EXAM_PRICE[ctx.exam];
-  const p = { id: uid('p'), organization_id: null, user_id: ctx.userId, exam_id: ctx.exam, type: 'individual', quantity: ctx.qty, unit_price: unit, total: unit * ctx.qty, currency: CURRENCY, payment_status: ok ? 'paid' : 'failed', gateway: tx.method, payment_ref: tx.id, paid_at: ok ? tx.at : null, ...extra };
+  const p = { id: uid('p'), organization_id: profileOf(ctx.userId)?.organization_id || null, user_id: ctx.userId, exam_id: ctx.exam, type: 'individual', quantity: ctx.qty, unit_price: unit, total: unit * ctx.qty, currency: CURRENCY, payment_status: ok ? 'paid' : 'failed', gateway: tx.method, payment_ref: tx.id, paid_at: ok ? tx.at : null, ...extra };
   S.purchases.push(p); return p;
 }
 function createIndepPurchase(ctx, tx, ok) {
@@ -1654,9 +1683,9 @@ function vCompras() {
   const a = S.auth, mine = S.purchases.filter(p => a.role === 'org' ? p.organization_id === a.orgId : p.user_id === a.userId);
   const rows = [...mine].reverse().map(p => {
     const codes = S.licenses.filter(l => l.purchase_id === p.id).map(l => l.code), lote = S.batch_licenses.find(b => b.purchase_id === p.id);
-    return `<tr><td>${p.paid_at ? fmtDT(p.paid_at) : '—'}</td><td>${esc(examOf(p.exam_id)?.title)}</td><td>${p.quantity}</td><td>${fmtMoney(p.total, p.currency)}</td><td>${esc(GATEWAY_LABEL[p.gateway] || p.gateway || '—')}</td><td class="mono">${esc(p.payment_ref || '—')}</td><td>${badge(PAGO_LABEL[p.payment_status], PAGO_BADGE[p.payment_status])}</td><td class="mono">${lote ? lote.code : codes.join(', ') || '—'}</td></tr>`;
+    return `<tr><td>${p.paid_at ? fmtDT(p.paid_at) : '—'}</td>${a.role === 'org' ? `<td>${esc(personName(p.user_id))}</td>` : ''}<td>${esc(examOf(p.exam_id)?.title)}</td><td>${p.quantity}</td><td>${fmtMoney(p.total, p.currency)}</td><td>${esc(GATEWAY_LABEL[p.gateway] || p.gateway || '—')}</td><td class="mono">${esc(p.payment_ref || '—')}</td><td>${badge(PAGO_LABEL[p.payment_status], PAGO_BADGE[p.payment_status])}</td><td class="mono">${lote ? lote.code : codes.join(', ') || '—'}</td></tr>`;
   });
-  return head('Historial de compras', 'Tus pagos y las licencias que generaron.') + tbl(['Fecha de pago', 'Examen', 'Cant.', 'Total', 'Pasarela', 'Referencia', 'Pago', 'Lote / códigos'], rows, 'Aún no has realizado compras.');
+  return head('Historial de compras', 'Tus pagos y las licencias que generaron.') + tbl(['Fecha de pago', ...(a.role === 'org' ? ['Comprador'] : []), 'Examen', 'Cant.', 'Total', 'Pasarela', 'Referencia', 'Pago', 'Lote / códigos'], rows, 'Aún no has realizado compras.');
 }
 
 /* =====================================================================
@@ -1702,12 +1731,12 @@ function openUser(id) {
   });
 }
 
-function vCandidatos() { return head('Candidatos', 'Estudiantes de tu organización que pueden recibir licencias.') + candPanel(scopeOrg()); }
+function vCandidatos() { const oid = scopeOrg(); if (orgOf(oid)?.is_platform) return vIndep(oid); return head('Candidatos', 'Estudiantes de tu organización que pueden recibir licencias.') + candPanel(oid); }
 // Candidatos independientes: una sola tabla; cada fila se expande y muestra sus licencias compradas
-function vIndep() {
+function vIndep(oid) {
   const q = fv('cdQ').toLowerCase(), st = fv('cdSt'), ls = fv('cdLic');
   U.indepOpen = U.indepOpen || {};
-  const all = candidates().filter(c => !c.orgId).map(c => ({ c, lics: S.licenses.filter(l => !l.batch_id && l.owner_user_id === c.id) }));
+  const all = candidates().filter(c => c.orgId === oid).map(c => ({ c, lics: S.licenses.filter(l => !l.batch_id && l.owner_user_id === c.id) }));
   const cnt = lics => { const o = {}; lics.forEach(l => { const s = licState(l); o[s] = (o[s] || 0) + 1; }); return o; };
   const list = all.filter(({ c, lics }) => (!st || String(c.active) === st) && (!q || (c.name + c.docNum + c.email).toLowerCase().includes(q)) &&
     (!ls || (ls === 'none' ? !lics.length : lics.some(l => licState(l) === ls))));
@@ -1718,14 +1747,14 @@ function vIndep() {
     const cs = cnt(lics), resumen = lics.length ? Object.keys(cs).map(k => badge(`${LIC_LABEL[k]}: ${cs[k]}`, STATUS_LIC[k])).join(' ') : '<span class="muted">Sin licencias</span>';
     const main = `<tr${lics.length ? ` style="cursor:pointer" data-act="indepToggle" data-id="${c.id}"` : ''}><td>${lics.length ? `<span aria-hidden="true">${open ? '▾' : '▸'}</span> ` : ''}<b>${esc(c.name)}</b><br><span class="muted mono">${esc(c.docType)} ${esc(c.docNum)}</span> · <span class="muted">${esc(c.email)}</span></td>
       <td>${badge(ACTIVE_LABEL[c.active], c.active ? 'ok' : 'gray')}</td><td>${resumen}</td>
-      <td class="act"><div class="row">${lics.length ? `<button class="btn btn-sm" data-act="indepToggle" data-id="${c.id}" aria-expanded="${!!open}">${open ? 'Ocultar licencias' : 'Ver licencias'}</button>` : ''}<button class="btn btn-sm" data-act="cdEdit" data-id="${c.id}" data-org="">Editar</button><button class="btn btn-sm" data-act="cdDel" data-id="${c.id}">Eliminar</button></div></td></tr>`;
+      <td class="act"><div class="row">${lics.length ? `<button class="btn btn-sm" data-act="indepToggle" data-id="${c.id}" aria-expanded="${!!open}">${open ? 'Ocultar licencias' : 'Ver licencias'}</button>` : ''}<button class="btn btn-sm" data-act="cdEdit" data-id="${c.id}" data-org="${oid}">Editar</button><button class="btn btn-sm" data-act="cdDel" data-id="${c.id}">Eliminar</button></div></td></tr>`;
     if (!open) return [main];
     const sub = lics.map(l => { const inf = licInfo(l), s = licState(l); return `<tr><td class="mono"><b>${l.code}</b></td><td>${esc(examOf(l.exam_id)?.title || '—')}</td><td>${badge(LIC_LABEL[s], STATUS_LIC[s])}</td><td>${fmtD(inf.assignedAt)}</td><td>${fmtD(l.expires_at)}</td><td><button class="btn btn-sm btn-ghost" data-act="licHist" data-code="${l.code}">Historial</button></td></tr>`; }).join('');
     return [main, `<tr><td colspan="4" style="background:var(--bg-soft,rgba(127,127,127,.07));padding:8px 12px 12px 28px"><div class="muted" style="margin-bottom:6px">Licencias compradas por ${esc(c.name)}</div><table style="width:100%"><thead><tr><th scope="col">Código</th><th scope="col">Examen</th><th scope="col">Estado</th><th scope="col">Asignada</th><th scope="col">Vence</th><th scope="col"></th></tr></thead><tbody>${sub}</tbody></table></td></tr>`];
   });
-  return head('Candidatos independientes', 'Personas que compraron una licencia por su cuenta, sin organización. Abre una fila para ver sus licencias.') + kpis +
+  return head('Candidatos independientes', 'Personas que compran su licencia por su cuenta (PSE) o llegan desde ABBLO Externos. Abre una fila para ver sus licencias.') + kpis +
     `<div class="toolbar">${bindIn('cdQ', 'Buscar', 'Nombre, documento o correo')}${bindSel('cdSt', 'Estado', [['', 'Todos'], ...ACTIVE_OPTS])}${bindSel('cdLic', 'Licencias', [['', 'Todas'], ['none', 'Sin licencias'], ...Object.keys(LIC_LABEL).map(k => [k, 'Con ' + LIC_LABEL[k].toLowerCase()])])}
-    <button class="btn btn-primary" data-act="cdNew" data-org="">Nuevo candidato</button></div>` +
+    <button class="btn btn-primary" data-act="cdNew" data-org="${oid}">Nuevo candidato</button></div>` +
     tbl(['Candidato', 'Estado', 'Licencias', 'Acciones'], rows, 'No hay candidatos con esos filtros.');
 }
 function candPanel(oid) {
@@ -1741,7 +1770,7 @@ function candPanel(oid) {
 }
 // Alta de un candidato: crea su PROFILE y su USER (rol candidato)
 function createCandidate(oid, d) {
-  const p = { id: uid('pf'), organization_id: oid || null, identification_type_id: d.idType, identification_number: d.idNum, student_code: d.code || '', name: d.name, last_name: d.last_name, profile_type: oid ? 'organization_candidate' : 'individual_candidate' };
+  const p = { id: uid('pf'), organization_id: oid || null, identification_type_id: d.idType, identification_number: d.idNum, student_code: d.code || '', name: d.name, last_name: d.last_name, profile_type: oid && !orgOf(oid)?.is_platform ? 'organization_candidate' : 'individual_candidate' };
   S.profiles.push(p);
   S.users.push({ id: uid('u'), role_id: S.roles.find(r => r.name === 'candidate').id, profile_id: p.id, email: d.email, password: hashPass(DEMO_PASS), status: d.active !== false, last_access: null });
 }
@@ -1753,7 +1782,7 @@ function openCand(oid, id) {
     title: id ? 'Editar candidato' : 'Nuevo candidato',
     body: `<div class="fgrid">${fld('Tipo de documento', 'idType', f.idType, { type: 'select', opts: idTypeOpts() })}${fld('Número de documento', 'idNum', f.idNum, { req: 1 })}
       ${fld('Nombres', 'name', f.name, { req: 1 })}${fld('Apellidos', 'last_name', f.last_name, { req: 1 })}${fld('Correo', 'email', f.email, { req: 1, type: 'email' })}
-      ${oid ? fld('Código estudiantil', 'code', f.code) : ''}${fld('Estado', 'status', f.status, { type: 'select', opts: ACTIVE_OPTS })}</div>${id ? '' : `<p class="hint">Se crea también su usuario de acceso (contraseña inicial de la demo: ${DEMO_PASS}).</p>`}`,
+      ${oid && !orgOf(oid)?.is_platform ? fld('Código estudiantil', 'code', f.code) : ''}${fld('Estado', 'status', f.status, { type: 'select', opts: ACTIVE_OPTS })}</div>${id ? '' : `<p class="hint">Se crea también su usuario de acceso (contraseña inicial de la demo: ${DEMO_PASS}).</p>`}`,
     onSubmit(v) {
       const e = {}; ['idNum', 'name', 'last_name', 'email'].forEach(k => { v[k] = v[k].trim(); if (!v[k]) e[k] = 'Este campo es obligatorio.'; });
       if (v.email && !isEmail(v.email)) e.email = 'Ingresa un correo válido.';
@@ -2410,7 +2439,7 @@ function abApply(pl) {
   const p = pl.p; let user = pl.user, lic = pl.lic, asg = pl.asg;
   if (pl.create) {
     const it = S.identification_types.find(t => t.code === p.doc_type) || S.identification_types[0];
-    const prof = { id: uid('pf'), organization_id: pl.org ? pl.org.id : null, identification_type_id: it.id, identification_number: String(p.doc), student_code: '', name: p.name, last_name: p.last_name, profile_type: pl.org ? 'organization_candidate' : 'individual_candidate' };
+    const prof = { id: uid('pf'), organization_id: pl.org ? pl.org.id : ((S.organizations.find(o => o.is_platform) || {}).id || null), identification_type_id: it.id, identification_number: String(p.doc), student_code: '', name: p.name, last_name: p.last_name, profile_type: pl.org ? 'organization_candidate' : 'individual_candidate' };
     user = { id: uid('u'), role_id: S.roles.find(r => r.name === 'candidate').id, profile_id: prof.id, email: p.email, password: 'abblo$sso', status: true, last_access: null, auth_provider: 'abblo', external_id: p.sub };
     S.profiles.push(prof); S.users.push(user);
   } else if (!user.external_id) user.external_id = p.sub;
@@ -2540,12 +2569,12 @@ function vIntegracion() {
    15. NAVEGACIÓN, ACCIONES Y ARRANQUE
    ===================================================================== */
 const ROLES = {
-  admin: { label: 'Administrador de la plataforma', nav: [['resumen', 'Resumen'], ['orgs', 'Organizaciones'], ['lotes', 'Lotes y licencias'], ['banco', 'Banco de preguntas'], ['config', 'Configuración del examen'], ['usuarios', 'Usuarios'], ['indep', 'Candidatos independientes'], ['resultados', 'Resultados y certificados'], ['integracion', 'Integración ABBLO']] },
+  admin: { label: 'Administrador de la plataforma', nav: [['resumen', 'Resumen'], ['orgs', 'Organizaciones'], ['lotes', 'Lotes y licencias'], ['banco', 'Banco de preguntas'], ['config', 'Configuración del examen'], ['usuarios', 'Usuarios'], ['integracion', 'Integración ABBLO']] },
   org: { label: 'Administrador de organización', nav: [['resumen', 'Resumen'], ['lotes', 'Lotes y licencias'], ['candidatos', 'Candidatos'], ['usuarios', 'Usuarios'], ['resultados', 'Resultados y certificados'], ['compras', 'Historial de compras']] },
   cand: { label: 'Candidato', nav: [['examen', 'Realizar examen'], ['comprar', 'Comprar licencia'], ['compras', 'Historial de compras']] },
   pub: { label: 'Verificador público', nav: [['verificar', 'Verificar certificado']] }
 };
-const VIEWS = { resumen: vResumen, orgs: vOrgs, lotes: vLotes, banco: vBanco, config: vConfig, usuarios: vUsuarios, indep: vIndep, resultados: vResultados, candidatos: vCandidatos, examen: vExamen, comprar: vComprar, compras: vCompras, verificar: vVerificar, integracion: vIntegracion };
+const VIEWS = { resumen: vResumen, orgs: vOrgs, lotes: vLotes, banco: vBanco, config: vConfig, usuarios: vUsuarios, resultados: vResultados, candidatos: vCandidatos, examen: vExamen, comprar: vComprar, compras: vCompras, verificar: vVerificar, integracion: vIntegracion };
 
 const ICONS = Object.fromEntries(Object.entries({
   resumen: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
@@ -2581,7 +2610,7 @@ function render() {
   else {
     const role = S.ui.role, nav = navOf(role);
     if (!nav.some(n => n[0] === S.ui.view)) S.ui.view = nav[0][0];
-    $('#side').innerHTML = '<div class="role-tag">' + esc(ROLES[role].label) + '</div>' + nav.map(([k, t]) => '<button type="button" data-act="nav" data-view="' + k + '"' + (S.ui.view === k ? ' aria-current="page"' : '') + '>' + (ICONS[k] || '') + '<span>' + t + '</span></button>').join('');
+    $('#side').innerHTML = '<div class="role-tag">' + esc(ROLES[role].label) + '</div>' + nav.map(([k, t]) => '<button type="button" data-act="nav" data-view="' + k + '"' + (S.ui.view === k ? ' aria-current="page"' : '') + '>' + (ICONS[k] || '') + '<span>' + navLabel(k, t) + '</span></button>').join('');
     $('#main').innerHTML = U.pay ? vPago() : VIEWS[S.ui.view]();
   }
   upgradeSelects($('#main'));
