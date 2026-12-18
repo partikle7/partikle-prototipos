@@ -190,7 +190,7 @@ footer{padding:36px 0 60px;color:var(--muted);font-size:.9rem}
       <g class="nd" tabindex="0" role="link" data-go="6" aria-label="Fase 6"><rect x="330" y="528" width="150" height="44" rx="12"/><text x="405" y="547" text-anchor="middle">Pulsa «Presentar</text><text x="405" y="562" text-anchor="middle">examen en Levexa»</text></g>
       <g class="nd" tabindex="0" role="link" data-go="6" aria-label="Fase 6"><rect x="870" y="528" width="150" height="44" rx="12"/><text x="945" y="547" text-anchor="middle">Recibe su nivel y se</text><text x="945" y="562" text-anchor="middle">desbloquean los cursos</text></g>
     </svg>
-    <figcaption>Una licencia nace en un lote que crea la plataforma, la organización se la asigna a un candidato y el candidato la usa una sola vez. Los independientes viven bajo la organización Levexa y su administrador les da la licencia. Los estudiantes de ABBLO entran con una sesión firmada y su nivel vuelve a ABBLO.</figcaption>
+    <figcaption>Una licencia nace en un lote que crea la plataforma, la organización se la asigna a un candidato, puede revocarla y asignarla a otro, y el candidato la usa una sola vez. Los independientes viven bajo la organización Levexa y su administrador les da la licencia. Los estudiantes de ABBLO entran con una sesión firmada y su nivel vuelve a ABBLO.</figcaption>
   </figure>
 </div></section>
 
@@ -218,13 +218,12 @@ footer{padding:36px 0 60px;color:var(--muted);font-size:.9rem}
       <g class="st ok"><rect x="740" y="50" width="200" height="64" rx="16"/><text x="840" y="78">Consumida</text><text class="sub" x="840" y="98">el candidato inició el examen</text></g>
       <g class="st bad"><rect x="380" y="200" width="170" height="64" rx="16"/><text x="465" y="228">Revocada</text><text class="sub" x="465" y="248">bloqueada por la organización</text></g>
       <g class="st bad"><rect x="740" y="200" width="200" height="64" rx="16"/><text x="840" y="228">Vencida</text><text class="sub" x="840" y="248">pasó la fecha del lote</text></g>
-      <path class="ar" d="M210 72H380" marker-end="url(#ah2)"/><text class="alb" x="256" y="66">Asignar</text>
-      <path class="ar" d="M380 98H210" marker-end="url(#ah2)"/><text class="alb" x="256" y="114">Liberar</text>
-      <path class="ar" d="M550 82H740" marker-end="url(#ah2)"/><text class="alb" x="580" y="76">Candidato pulsa «Iniciar examen»</text>
+      <path class="ar" d="M210 72H380" marker-end="url(#ah2)"/><text class="alb" x="266" y="66">Asignar</text>
+            <path class="ar" d="M550 82H740" marker-end="url(#ah2)"/><text class="alb" x="580" y="76">Candidato pulsa «Iniciar examen»</text>
       <path class="ar" d="M465 114V200" marker-end="url(#ah2)"/><text class="alb" x="474" y="162">Revocar</text>
-      <path class="ar" d="M380 224L170 118" marker-end="url(#ah2)"/><text class="alb" x="236" y="190">Reactivar</text>
+      <path class="ar" d="M420 200V114" marker-end="url(#ah2)"/><text class="alb" x="336" y="162">Asignar otra vez</text>
       <path class="ar dash" d="M550 120L745 205" marker-end="url(#ah2)"/><text class="alb" x="620" y="178">pasa la fecha</text>
-      <text class="alb" x="40" y="300">Reasignar cambia de candidato sin pasar por Disponible. Disponible también vence si pasa la fecha del lote.</text>
+      <text class="alb" x="40" y="300">Solo hay dos acciones: Asignar y Revocar. Para cambiar de candidato se revoca la licencia y se vuelve a asignar. Disponible también vence si pasa la fecha del lote.</text>
     </svg>
     <figcaption>Solo las licencias de un lote activo y vigente admiten acciones. Las licencias individuales de Levexa nacen ya asignadas al candidato.</figcaption>
   </figure>
@@ -353,9 +352,9 @@ CC,555001</pre>
     { t: 'Administrador de organización (UNA)', short: 'Organización', who: 'm.duarte@ejemplo.edu.co', intro: 'Lotes, candidatos y asignación de licencias de una organización.', steps: [
       ['2.1', 'Mira el menú.', 'Resumen, Lotes y licencias, Candidatos, Usuarios, Resultados y certificados. No hay compras.'],
       ['2.2', 'Abre Lotes y licencias.', 'Solo los lotes de UNA, sin botón «Nuevo lote» y sin precios.'],
-      ['2.3', 'Abre el lote L-0001.', 'Tabla de licencias con acciones por estado y los botones «Asignar desde Excel» y «Asignación masiva».'],
+      ['2.3', 'Abre el lote L-0001.', 'Tabla de licencias con solo dos acciones, Asignar (disponible o revocada) y Revocar (asignada), y los botones «Asignar desde Excel» y «Asignación masiva».'],
       ['2.4', 'Asigna una licencia disponible a un candidato.', 'Pasa a Asignada con el nombre del candidato.'],
-      ['2.5', 'Reasigna, libera y revoca otra licencia asignada.', 'Cada acción pide confirmación y deja el historial (botón Historial).'],
+      ['2.5', 'Revoca una licencia asignada y vuelve a asignarla a otro candidato.', 'Revocar pide confirmación y deja la licencia Revocada; entonces aparece «Asignar». El botón Historial muestra las dos asignaciones.'],
       ['2.6', 'Candidatos, «Nuevo candidato»: documento 555001, Nuevo Uno. Repite con 555002, Nuevo Dos.', 'Se crean y aparecen en la lista.'],
       ['2.7', 'Candidatos, «Importar desde Excel» y «Descargar plantilla Excel».', 'Se descarga plantilla-candidatos. Con 2 filas válidas y 1 con tipo de documento inválido: se crean 2 y se rechaza 1.'],
       ['2.8', 'En el lote, «Asignación masiva» (casillas): marca 2 candidatos.', 'Asigna en orden; si marcas más que licencias libres, dice cuántas hay.'],

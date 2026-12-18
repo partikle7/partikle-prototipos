@@ -1049,8 +1049,6 @@ function doAssign(l, userId) {
   newAsg(l, userId); return null;
 }
 function doRevoke(l) { closeAsg(l); l.status = 'revoked'; }
-function doRelease(l) { closeAsg(l); l.status = 'available'; }
-function doReassign(l, userId) { closeAsg(l); l.status = 'available'; return doAssign(l, userId); }
 function batchCounts(b) {
   const c = { available: 0, assigned: 0, consumed: 0, revoked: 0, expired: 0 };
   S.licenses.filter(l => l.batch_id === b.id).forEach(l => c[licState(l)]++);
@@ -1598,9 +1596,9 @@ function lotDetail(b, oid) {
   });
   const rows = ls.map(l => {
     const s = licState(l), inf = licInfo(l), cd = inf.cand, op = canOperate(l), acts = [];
-    if (op && s === 'available') acts.push(['licAssign', 'Asignar']);
-    if (op && s === 'assigned') acts.push(['licReassign', 'Reasignar'], ['licRelease', 'Liberar'], ['licRevoke', 'Revocar']);
-    if (op && s === 'revoked') acts.push(['licReactivate', 'Reactivar']);
+    // Solo dos acciones: asignar (disponible o revocada) y revocar (asignada). Para cambiar de candidato se revoca y se vuelve a asignar.
+    if (op && ['available', 'revoked'].includes(s)) acts.push(['licAssign', 'Asignar']);
+    if (op && s === 'assigned') acts.push(['licRevoke', 'Revocar']);
     return `<tr><td class="mono"><b>${l.code}</b></td><td>${badge(LIC_LABEL[s], STATUS_LIC[s])}</td>
       <td>${cd ? esc(cd.name) : '—'}</td><td>${fmtD(inf.assignedAt)}</td><td>${l.consumed_at ? fmtD(l.consumed_at) : '—'}</td>
       <td class="act"><div class="row">${acts.map(([a, t]) => `<button class="btn btn-sm" data-act="${a}" data-code="${l.code}">${t}</button>`).join('')}<button class="btn btn-sm btn-ghost" data-act="licHist" data-code="${l.code}">Historial</button></div></td></tr>`;
@@ -1616,16 +1614,16 @@ function lotDetail(b, oid) {
     tbl(['Código', 'Estado', 'Candidato', 'Asignada', 'Consumida', 'Acciones'], rows, 'Ninguna licencia coincide con los filtros.');
 }
 function candOptions(oid) { return candidates().filter(c => c.orgId === oid && c.active).map(c => [c.id, `${c.name} — ${c.docType} ${c.docNum}`]); }
-function openAssign(code, mode) {
+function openAssign(code) {
   const l = licOf(code), b = batchOf(l), inf = licInfo(l), opts = candOptions(b.organization_id).filter(([id]) => id !== inf.userId);
   if (!opts.length) { toast('No hay candidatos activos disponibles en esta organización.', 'warn'); return; }
   openModal({
-    title: (mode === 'reassign' ? 'Reasignar' : 'Asignar') + ' licencia ' + code, submit: mode === 'reassign' ? 'Reasignar' : 'Asignar',
-    body: `${mode === 'reassign' && inf.userId ? `<div class="notice warn">La asignación actual de <b>${esc(inf.cand.name)}</b> se cerrará.</div>` : ''}${fld('Candidato', 'cand', opts[0][0], { req: 1, type: 'select', opts: [['', 'Selecciona un candidato…'], ...opts] })}
+    title: 'Asignar licencia ' + code, submit: 'Asignar',
+    body: `${l.status === 'revoked' ? '<div class="notice info">Esta licencia fue revocada: al asignarla se abre una asignación nueva y queda registrada en el historial.</div>' : ''}${fld('Candidato', 'cand', opts[0][0], { req: 1, type: 'select', opts: [['', 'Selecciona un candidato…'], ...opts] })}
       <p class="muted">La licencia vence el <b>${fmtD(l.expires_at)}</b>.</p>`,
     onSubmit(v) {
       if (!v.cand) return { cand: 'Selecciona un candidato.' };
-      const err = mode === 'reassign' ? doReassign(l, v.cand) : doAssign(l, v.cand);
+      const err = doAssign(l, v.cand);
       if (err) return { form: err };
       commit(); toast('Licencia asignada a ' + candOf(v.cand).name + '.');
     }
@@ -1660,11 +1658,8 @@ function openHistory(code) {
 async function licAction(kind, code) {
   const l = licOf(code), who = esc(licInfo(l).cand?.name || '—');
   if (kind === 'revoke') {
-    if (await confirmDlg({ title: 'Revocar licencia', msg: `La licencia <b class="mono">${code}</b> quedará bloqueada y se cerrará la asignación a <b>${who}</b>.`, ok: 'Revocar', danger: true })) { doRevoke(l); commit(); toast('Licencia revocada.', 'warn'); }
-  } else if (kind === 'release') {
-    if (await confirmDlg({ title: 'Liberar licencia', msg: `¿Liberar <b class="mono">${code}</b>? Se cierra la asignación a <b>${who}</b> y la licencia vuelve a estar disponible.`, ok: 'Liberar' })) { doRelease(l); commit(); toast('Licencia liberada y disponible.'); }
-  } else if (kind === 'reactivate') {
-    if (await confirmDlg({ title: 'Reactivar licencia', msg: `¿Reactivar <b class="mono">${code}</b>? Volverá al inventario como disponible.`, ok: 'Reactivar' })) { l.status = 'available'; commit(); toast('Licencia reactivada y disponible.'); }
+    if (await confirmDlg({ title: 'Revocar licencia', msg: `La licencia <b class="mono">${code}</b> quedará bloqueada y se cerrará la asignación a <b>${who}</b>. Después podrás asignarla a otro candidato.`, ok: 'Revocar', danger: true })) { doRevoke(l); commit(); toast('Licencia revocada.', 'warn'); }
+
   }
 }
 function openBatch(fixedOrg) {
@@ -1862,7 +1857,7 @@ function vIndep(oid) {
     const sub = lics.map(l => { const inf = licInfo(l), s = licState(l); return `<tr><td class="mono"><b>${l.code}</b></td><td>${esc(examOf(l.exam_id)?.title || '—')}</td><td>${badge(LIC_LABEL[s], STATUS_LIC[s])}</td><td>${fmtD(inf.assignedAt)}</td><td>${fmtD(l.expires_at)}</td><td><button class="btn btn-sm btn-ghost" data-act="licHist" data-code="${l.code}">Historial</button></td></tr>`; }).join('');
     return [main, `<tr><td colspan="4" style="background:var(--bg-soft,rgba(127,127,127,.07));padding:8px 12px 12px 28px"><div class="muted" style="margin-bottom:6px">Licencias de ${esc(c.name)}</div><table style="width:100%"><thead><tr><th scope="col">Código</th><th scope="col">Examen</th><th scope="col">Estado</th><th scope="col">Asignada</th><th scope="col">Vence</th><th scope="col"></th></tr></thead><tbody>${sub}</tbody></table></td></tr>`];
   });
-  return head('Candidatos independientes', 'Personas que compran su licencia por su cuenta (PSE) o llegan desde ABBLO Externos. Abre una fila para ver sus licencias.') + kpis +
+  return head('Candidatos independientes', 'Personas que se registran por su cuenta o llegan desde ABBLO Externos. Abre una fila para ver sus licencias.') + kpis +
     `<div class="toolbar">${bindIn('cdQ', 'Buscar', 'Nombre, documento o correo')}${bindSel('cdSt', 'Estado', [['', 'Todos'], ...ACTIVE_OPTS])}${bindSel('cdLic', 'Licencias', [['', 'Todas'], ['none', 'Sin licencias'], ...Object.keys(LIC_LABEL).map(k => [k, 'Con ' + LIC_LABEL[k].toLowerCase()])])}
     <button class="btn btn-primary" data-act="cdNew" data-org="${oid}">Nuevo candidato</button></div>` +
     tbl(['Candidato', 'Estado', 'Licencias', 'Acciones'], rows, 'No hay candidatos con esos filtros.');
@@ -2790,8 +2785,8 @@ const A = {
   ctNew(d) { openContact(d.org); }, ctEdit(d) { openContact(d.org, d.id); },
   async ctDel(d) { if (await confirmDlg({ title: 'Eliminar contacto', msg: 'Esta acción no se puede deshacer.', ok: 'Eliminar', danger: true })) { S.organization_contacts = S.organization_contacts.filter(c => c.id !== d.id); commit(); toast('Contacto eliminado.'); } },
   batchNew(d) { openBatch(d && d.org); }, lotOpen(d) { U.lotSel = d.id; U.f = {}; render(); }, lotBack() { U.lotSel = null; U.f = {}; render(); },
-  licAssign(d) { openAssign(d.code, 'assign'); }, licReassign(d) { openAssign(d.code, 'reassign'); },
-  licRevoke(d) { licAction('revoke', d.code); }, licRelease(d) { licAction('release', d.code); }, licReactivate(d) { licAction('reactivate', d.code); }, licHist(d) { openHistory(d.code); }, bulkAssign(d) { openBulk(d.id); },
+  licAssign(d) { openAssign(d.code); },
+  licRevoke(d) { licAction('revoke', d.code); }, licHist(d) { openHistory(d.code); }, bulkAssign(d) { openBulk(d.id); },
   lotToggle(d) { const b = byId(S.batch_licenses, d.id); b.status = b.status === 'active' ? 'inactive' : 'active'; commit(); toast('Lote ' + b.code + (b.status === 'active' ? ' activado.' : ' desactivado.')); },
   qNew() { openQuestion(); }, qEdit(d) { openQuestion(d.id); }, qPrev(d) { openQPreview(byId(S.questions, d.id)); },
   qPrevForm(d, t) { const m = t.closest('.modal-bg'); const r = readQuestion($('form', m), false); openQPreview(draftQuestion(r.q)); },
