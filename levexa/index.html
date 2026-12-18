@@ -287,7 +287,13 @@ body.auth #side,body.auth .top .menu-btn{display:none !important;}
 .cert .meta{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 16px;text-align:left;margin-top:18px;font-size:.84rem;color:#3a4256;}
 .cert .meta b{display:block;color:#7a5a16;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;}
 .cert .stamp{display:inline-block;margin-top:10px;border:2px solid #b83232;color:#b83232;padding:3px 14px;font-weight:900;letter-spacing:.1em;transform:rotate(-4deg);}
+tr[data-pgh]{display:none !important;}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 2px 18px;}
+.pager-info{color:var(--muted);font-size:.84rem;font-weight:600;}
+.pager-btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.pager-gap{color:var(--muted);padding:0 2px;}
 @media print{
+  .pager{display:none !important;}
   body::before,body::after{display:none;}
   body>*:not(#modal-root){display:none !important;}
   .modal-bg{position:static;background:none;padding:0;display:block;backdrop-filter:none;}
@@ -2746,7 +2752,42 @@ function labelTables() {
     t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { if (td.tagName === 'TD' && !td.dataset.label && hs[i]) td.dataset.label = hs[i]; }));
   });
 }
-new MutationObserver(labelTables).observe(document.body, { childList: true, subtree: true });
+// Paginación de todas las tablas de listado: 10 registros por página. Se hace sobre el DOM para cubrir también las tablas de los diálogos.
+const PG_SIZE = 10, PG_STATE = {};
+function paginateTables() {
+  document.querySelectorAll('.tbl-wrap > table').forEach(t => {
+    if (t.dataset.pg) return;
+    t.dataset.pg = '1';
+    const body = t.tBodies[0]; if (!body) return;
+    const groups = [];
+    [...body.children].filter(r => r.tagName === 'TR').forEach(r => {
+      if (groups.length && r.querySelector(':scope > td[colspan] table')) groups.at(-1).push(r);   // fila de detalle: va con su fila principal
+      else groups.push([r]);
+    });
+    if (groups.length <= PG_SIZE) return;
+    const pages = Math.ceil(groups.length / PG_SIZE), sig = [...t.querySelectorAll('thead th')].map(h => h.textContent.trim()).join('|');
+    const st = PG_STATE[sig]; let page = st && st.total === groups.length ? Math.min(st.page, pages) : 1;
+    const nav = document.createElement('nav'); nav.className = 'pager no-print'; nav.setAttribute('aria-label', 'Paginación de la tabla');
+    t.parentElement.after(nav);
+    const nums = () => { const set = new Set([1, pages, page - 1, page, page + 1].filter(n => n >= 1 && n <= pages)), out = []; [...set].sort((a, b) => a - b).forEach((n, i, a) => { if (i && n - a[i - 1] > 1) out.push('…'); out.push(n); }); return out; };
+    const show = p => {
+      page = Math.max(1, Math.min(pages, p)); PG_STATE[sig] = { page, total: groups.length };
+      groups.forEach((g, i) => { const on = i >= (page - 1) * PG_SIZE && i < page * PG_SIZE; g.forEach(r => on ? r.removeAttribute('data-pgh') : r.setAttribute('data-pgh', '')); });
+      const from = (page - 1) * PG_SIZE + 1, to = Math.min(groups.length, page * PG_SIZE);
+      nav.innerHTML = '<span class="pager-info" aria-live="polite">Mostrando ' + from + '–' + to + ' de ' + groups.length + '</span><div class="pager-btns">' +
+        '<button type="button" class="btn btn-sm" data-pg-go="prev"' + (page === 1 ? ' disabled' : '') + '>← Anterior</button>' +
+        nums().map(n => n === '…' ? '<span class="pager-gap" aria-hidden="true">…</span>' : '<button type="button" class="btn btn-sm' + (n === page ? ' btn-primary' : '') + '" data-pg-go="' + n + '"' + (n === page ? ' aria-current="page"' : '') + ' aria-label="Página ' + n + '">' + n + '</button>').join('') +
+        '<button type="button" class="btn btn-sm" data-pg-go="next"' + (page === pages ? ' disabled' : '') + '>Siguiente →</button></div>';
+    };
+    nav.addEventListener('click', e => {
+      const b = e.target.closest('[data-pg-go]'); if (!b || b.disabled) return;
+      const go = b.dataset.pgGo; show(go === 'prev' ? page - 1 : go === 'next' ? page + 1 : +go);
+      const nb = nav.querySelector('[data-pg-go="' + go + '"]:not([disabled])') || nav.querySelector('[aria-current]'); if (nb) nb.focus();
+    });
+    show(page);
+  });
+}
+new MutationObserver(() => { labelTables(); paginateTables(); }).observe(document.body, { childList: true, subtree: true });
 (function boot() {
 
   load();
